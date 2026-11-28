@@ -125,8 +125,10 @@
       else if(manager.current) summary.push('仓库版本 '+manager.version);
       if(updates) summary.push(updates+' 个插件可更新');
     }
-    status.replaceChildren(node('span',summary.join(' · ')));
-    if(selfUpdate) action(status,'store-upgrade',manager.pkg,'更新管理器');
+    status.textContent=summary.join(' · ');
+    const managerAction=el('manager-action');
+    managerAction.replaceChildren();
+    if(selfUpdate) action(managerAction,'store-upgrade',manager.pkg,'更新管理器');
     const query=el('query').value.trim().toLowerCase();
     const matches=apps.filter(a=>[a.title,a.pkg,a.author,a.publisher].some(value=>value && value.toLowerCase().includes(query)));
     for(const app of matches) {
@@ -163,6 +165,7 @@
     try {
       downloads.store(scope==='store');
       el('store-status').hidden=scope!=='store';
+      if(scope!=='store') el('manager-action').replaceChildren();
       el('copyright').hidden=scope!=='store';
       el('update').textContent=scope==='store'?'检查更新':'刷新索引';
       el('query').placeholder=scope==='store'?'搜索名称、包名或作者':'输入软件包名称';

@@ -20,8 +20,9 @@
       nr:max-md:mb-[14px] pk-head">
     <img src="/luci-static/nradio/images/icon/nrpackages.png?v=@APK_VERSION@" width="46" height="46" alt="">
     <div class="nr:min-w-0 nr:flex-1 nr:max-md:basis-[calc(100%-60px)] pk-heading"><h1 class="nr:m-0 nr:p-0 nr:border-0 nr:text-[25px] nr:max-md:text-[22px] nr:leading-tight nr:font-semibold
-      nr:text-base-content">软件包管理</h1><p class="nr:text-[12px] nr:text-base-content/75 nr:mt-[4px] nr:wrap-anywhere" id="pk-storage"></p></div>
-    <div class="nr:flex nr:flex-wrap nr:items-center nr:gap-[6px] pk-actions"><button id="pk-manage" type="button" class="pk-btn nr:btn nr:btn-sm">管理软件源</button><button id="pk-update" type="button" class="pk-btn nr:btn nr:btn-sm">刷新索引</button></div>
+      nr:text-base-content">软件包管理</h1><p class="nr:text-[12px] nr:text-base-content/75 nr:mt-[4px] nr:wrap-anywhere" id="pk-storage"></p>
+      <p id="pk-store-status" class="nr:mt-[4px] nr:text-[12px] nr:text-base-content/75 nr:wrap-anywhere" role="status" hidden></p></div>
+    <div class="nr:flex nr:flex-wrap nr:items-center nr:gap-[6px] pk-actions"><button id="pk-manage" type="button" class="pk-btn nr:btn nr:btn-sm">管理软件源</button><button id="pk-update" type="button" class="pk-btn nr:btn nr:btn-sm">刷新索引</button><span id="pk-manager-action" class="pk-buttons nr:empty:hidden"></span></div>
   </div>
   <div id="pk-scope" class="nr:flex nr:flex-nowrap nr:gap-[22px] nr:border-0 nr:border-b nr:border-solid nr:border-base-300 nr:tabs" role="tablist" aria-label="软件包范围">
     <button class="nr:text-[14px]! nr:min-h-[40px] nr:h-auto nr:px-[2px] nr:pb-[8px] nr:rounded-none nr:border-0
@@ -52,8 +53,6 @@
     <div id="pk-result" aria-live="polite"></div>
     <div class="nr:flex nr:justify-between nr:items-center nr:flex-wrap nr:pt-[12px] nr:gap-[8px]
       nr:[&>div]:flex nr:[&>div]:gap-[6px] nr:text-[12px] nr:text-base-content/75 pk-pager"><span id="pk-count"></span><div><button class="pk-btn nr:btn nr:btn-sm" id="pk-prev" type="button" disabled>上一页</button><button class="pk-btn nr:btn nr:btn-sm" id="pk-next" type="button" disabled>下一页</button></div></div>
-    <div id="pk-store-status" class="nr:flex nr:flex-wrap nr:items-center nr:gap-[6px] nr:mt-[4px] nr:text-[12px]
-      nr:text-base-content/75 pk-buttons" role="status" hidden></div>
     <footer id="pk-copyright" aria-label="软件商店版权" hidden
       class="nr:static! nr:block nr:w-full nr:h-auto! nr:bg-transparent! nr:mt-[14px] nr:pt-[10px]
         nr:border-0 nr:border-t nr:border-solid nr:border-base-300 nr:text-[12px] nr:text-base-content/75">

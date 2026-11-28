@@ -3,18 +3,18 @@
     "pkg": "luci-app-nradio-dual-pdu",
     "title": "双 PDU 分流",
     "logo": "/luci-static/nrpackages/dual-pdu.png",
-    "version": "1.7.0-r1",
+    "version": "1.7.1-r1",
     "description": "按设备、域名和 IP 分配两路蜂窝流量。安装包和 ip-full 已随管理器提供，可离线安装。",
     "removeNotice": "卸载将关闭第二路、恢复由插件管理的设置并删除分流规则。ip-full 将保留。",
     "publisher": "inst.",
     "bundled": true,
-    "url": "https://github.com/jasonBrom/C2000MAX-Software-repository/releases/download/dual-pdu-1.7.0-r1/luci-app-nradio-dual-pdu-1.7.0-r1.apk",
-    "sha256": "c29822cb9bb3d92272425cea3610cfcec28ac41e8c9653ab25b149632196e0d6",
-    "identity": "Q1wz/kCYPwdVE0eSPurvGjd8k4q7o=",
+    "url": "https://github.com/jasonBrom/C2000MAX-Software-repository/releases/download/dual-pdu-1.7.1-r1/luci-app-nradio-dual-pdu-1.7.1-r1.apk",
+    "sha256": "44ee15ae1669dd07d36b4294565cfa3cccbe3bfd8b68d7b211a8f05e4665d17b",
+    "identity": "Q1WKEPFtPM2E6QyY4p6e20GqFeUPs=",
     "route": "nradioadv/network/nrdual",
     "author": "inst.",
     "homepage": "https://github.com/jasonBrom/C2000MAX-Software-repository/tree/main/src/official-dual-pdu",
-    "githubPath": "jasonBrom/C2000MAX-Software-repository/dual-pdu-1.7.0-r1/packages/nradio-3.0.1/aarch64_cortex-a53/dual-pdu/1.7.0-r1/luci-app-nradio-dual-pdu-1.7.0-r1.apk"
+    "githubPath": "jasonBrom/C2000MAX-Software-repository/dual-pdu-1.7.1-r1/packages/nradio-3.0.1/aarch64_cortex-a53/dual-pdu/1.7.1-r1/luci-app-nradio-dual-pdu-1.7.1-r1.apk"
   },
   {
     "pkg": "luci-app-openclash",

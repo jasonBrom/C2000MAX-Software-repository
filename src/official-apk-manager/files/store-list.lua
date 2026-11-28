@@ -52,6 +52,7 @@ function M.load()
             for _,a in ipairs(data.apps) do
                 local original = embedded[a.pkg]
                 local same = original and original.sha256 == a.sha256
+                if original and not a.logo then a.logo = original.logo end
                 a.bundled = (same and original.bundled) or false
                 if same and not a.githubPath then a.githubPath = original.githubPath end
                 -- The first published snapshot predates author and homepage fields.

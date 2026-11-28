@@ -1,0 +1,9 @@
+{
+  "package": "luci-app-nradio-dual-pdu",
+  "title": "双 PDU 分流",
+  "signingKey": "inst-dual-pdu-public.pem",
+  "sha256": "44ee15ae1669dd07d36b4294565cfa3cccbe3bfd8b68d7b211a8f05e4665d17b",
+  "changes": [
+    "原厂「更多 → 网络」使用双 PDU 分流图标，邻近的 IPv6 设置保留自己的标识。"
+  ]
+}

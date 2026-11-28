@@ -11,7 +11,13 @@ local public_ips=dofile(LIB.."public-ips.lua")
 function index()
     local p=entry({"nradioadv","network","nrdual"},template("nrdual"),"双 PDU 分流",68,true)
     p.show=true
-    p.icon="nradio-ipv6"
+    p.icon="nradio-routes"
+    modifier(function()
+        local advanced = node("nradio", "advanced")
+        if advanced.target and advanced.target.view == "nradio_adv/index" then
+            advanced.target = template("nrdual-advanced")
+        end
+    end)
     entry({"nradioadv","network","nrdual","status"},call("status"),nil,nil,true).leaf=true
     entry({"nradioadv","network","nrdual","hits"},call("hits"),nil,nil,true).leaf=true
     entry({"nradioadv","network","nrdual","action"},post("action"),nil,nil,true).leaf=true

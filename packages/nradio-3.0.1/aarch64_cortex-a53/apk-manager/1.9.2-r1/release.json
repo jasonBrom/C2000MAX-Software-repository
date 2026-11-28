@@ -1,0 +1,11 @@
+{
+  "package": "luci-app-nradio-apk-manager",
+  "title": "软件包管理",
+  "signingKey": "inst-apk-manager-public.pem",
+  "sha256": "74d786038d07457f0587a253b32108bcf14093a2d47dbfcd5d56cb942bdb2f16",
+  "changes": [
+    "将「更新管理器」和版本信息移到商店顶部，保留升级前的预览和确认。",
+    "原厂应用商店展示双 PDU 分流图标，兼容缺少图标字段的旧清单。",
+    "内置双 PDU 分流 1.7.1-r1 及其 ip-full 依赖。"
+  ]
+}

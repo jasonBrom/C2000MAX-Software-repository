@@ -4,8 +4,8 @@
 
 ## 安装与卸载
 
-1. 官方 3.0.1 的签名包为 `luci-app-nradio-dual-pdu-1.6.4-r4.apk`，依赖 `ip-full`。已使用 `ip-full` 的设备可在「应用中心 → 本地导入」上传。仍使用 `ip-tiny` 的设备按[安装与验签说明](../../docs/dual-pdu-manual.txt)切换，旧版双播插件可原位升级。官方 2.3.9 使用 `luci-app-nradio-dual-pdu_1.5.0-1_aarch64_cortex-a53.ipk`。跨固件迁移时，先备份旧系统的 `/etc/nradio-pdu/policy` 和 `/etc/nradio-pdu/apn`，再在新系统安装并恢复配置。
-2. 在应用中心找到青绿和紫色双箭头图标，点击「双 PDU 分流」的「打开」。在本机也可登录后访问 [插件页面](http://192.168.66.1/cgi-bin/luci/nradioadv/network/nrdual)。
+1. 官方 3.0.1 的签名包为 `luci-app-nradio-dual-pdu-1.7.1-r1.apk`，依赖 `ip-full`。已使用 `ip-full` 的设备可在「应用中心 → 本地导入」上传。仍使用 `ip-tiny` 的设备按[安装与验签说明](../../docs/dual-pdu-manual.txt)切换，旧版双播插件可原位升级。官方 2.3.9 使用 `luci-app-nradio-dual-pdu_1.5.0-1_aarch64_cortex-a53.ipk`。跨固件迁移时，先备份旧系统的 `/etc/nradio-pdu/policy` 和 `/etc/nradio-pdu/apn`，再在新系统安装并恢复配置。
+2. 在应用中心找到带两条分支线路图标的「双 PDU 分流」，点击「打开」。在本机也可登录后访问 [插件页面](http://192.168.66.1/cgi-bin/luci/nradioadv/network/nrdual)。
 3. 新安装时 PDU 2 关闭。点击「启用第二路」才开始拨号。成功启用后会保存选择，开机或主蜂窝重新上线时尝试恢复。点击「关闭第二路」会取消开机拨号。已初始化的双网卡可直接复用。首次初始化时蜂窝连接会短暂中断，建议从有线 LAN 操作。原始网卡数量、上下文和配置保存在 /etc/nradio-pdu/usb-init 中，卸载时会核对并恢复由插件更改的网卡数量。若需单独撤销网卡初始化，可通过有线 SSH 执行 /usr/lib/nradio-pdu/control undo-usb。
 4. 在官方「应用中心 → 已安装」中卸载。若后台提示原厂防火墙有待保存修改，请先保存或撤销这些修改，再关闭第二路并卸载。使用 SSH 时，应用中心的同一卸载入口是 `ubus call appcenter uninstall '{"name":"luci-app-nradio-dual-pdu"}'`。
 
@@ -41,6 +41,6 @@
 
 在 WSL 中运行 `python3 build.py <含 MT7987 工具链和 dual-pdp-smart 地理库的 38.10 源码树> <输出.ipk>`。规则编译、模组网口识别、按需采样和连接标记清理使用 C。页面沿用 38.10 插件的卡片和拓扑布局，由原厂 LuCI 提供登录与页面入口。
 
-官方 3.0.1 的构建使用同一工具链和原生 APK v3 打包器。使用自己的插件签名私钥运行 `fakeroot python3 build.py <源码树> luci-app-nradio-dual-pdu-1.6.4-r4.apk --sign-key <私钥.pem>`。将对应公钥放在单独目录，可用 `apk --keys-dir <公钥目录绝对路径> verify ./luci-app-nradio-dual-pdu-1.6.4-r4.apk` 校验。发布目录只分发公钥。
+官方 3.0.1 的构建使用同一工具链和原生 APK v3 打包器。使用自己的插件签名私钥运行 `fakeroot python3 build.py <源码树> luci-app-nradio-dual-pdu-1.7.1-r1.apk --sign-key <私钥.pem>`。将对应公钥放在单独目录，可用 `apk --keys-dir <公钥目录绝对路径> verify ./luci-app-nradio-dual-pdu-1.7.1-r1.apk` 校验。发布目录只分发公钥。
 
 By:inst.
