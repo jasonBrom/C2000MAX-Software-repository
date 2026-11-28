@@ -1,6 +1,6 @@
 <%+header%>
 <style>
-.nav-funcs a[href$="/network/uuplugin"] .func-icon { background: transparent url("/luci-static/uuplugin/icon.png") center / contain no-repeat; }
+.nav-funcs a[href$="/network/uuplugin"] .func-icon { border-radius: 20%; overflow: hidden; background: transparent url("/luci-static/uuplugin/icon.png") center / contain no-repeat; }
 .nav-funcs a[href$="/network/uuplugin"] .func-icon > * { display: none; }
 </style>
 <% include(nixio.fs.access("/usr/lib/lua/luci/view/nrdual-advanced.htm") and "nrdual-advanced" or "nradio_adv/index") %>

@@ -4,7 +4,7 @@
 
 ## 安装双 PDU 分流
 
-1. 下载[软件包管理器 1.9.8-r1](https://github.com/jasonBrom/C2000MAX-Software-repository/releases/download/apk-manager-1.9.8-r1/luci-app-nradio-apk-manager-1.9.8-r1.apk)，在路由器原厂「应用中心 → 手动安装／本地导入」上传。
+1. 下载[软件包管理器 1.9.9-r1](https://github.com/jasonBrom/C2000MAX-Software-repository/releases/download/apk-manager-1.9.9-r1/luci-app-nradio-apk-manager-1.9.9-r1.apk)，在路由器原厂「应用中心 → 手动安装／本地导入」上传。
 2. 打开「软件包管理」，首次进入时选择软件源并阅读风险提示。进入「软件商店 → 双 PDU 分流」，查看依赖预览后确认安装。
 3. 原厂预装 `ip-tiny` 时，预览将列出删除 `ip-tiny`、安装 `ip-full` 和双 PDU 分流。管理器内置这两个 APK，缺少在线索引也可完成这项安装。若其他已装软件明确依赖 `ip-tiny`，请按预览提示处理冲突。
 4. 安装后点「打开」配置第二路。通过此商店安装的分流插件可在同一卡片卸载。由原厂应用中心登记的旧安装，请通过卡片上的链接前往原厂应用中心卸载。卸载会移除分流配置，保留路由命令 `ip-full`。

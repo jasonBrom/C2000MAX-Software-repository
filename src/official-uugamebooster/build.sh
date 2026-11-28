@@ -17,7 +17,7 @@ echo "f4058a98ad49b4e52c304bc3f6ea02b915832c47a6643fd6ce771be977ebafb3  $linux/M
 echo "c9df3ef20f9f0393ba5f63e413a0c11d961413636b4ca3956e61a623ca4570cf  $linux/.config" | sha256sum -c -
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-version=1.1.0-r1
+version=1.1.1-r1
 ext="$work/modules"; root="$work/root"; lib="$root/usr/libexec/uu-stock"; luci="$root/usr/lib/lua/luci"
 mkdir -p "$ext" "$lib" "$out" "$work/ip"
 cp "$src/kmods/Makefile" "$linux/net/ipv4/netfilter/nf_socket_ipv4.c" \

@@ -22,7 +22,7 @@
         const actions=div('app_action'), menu=document.createElement('ul');menu.className='action_list';
         function link(label,href) {
           const li=document.createElement('li'), a=document.createElement('a');
-          li.className='action_list_li';a.style.cssText='color:inherit;display:block;text-decoration:none';a.textContent=label;a.href=href;
+          a.className='action_list_li';a.textContent=label;a.href=href;
           li.append(a);menu.append(li);
           return a;
         }

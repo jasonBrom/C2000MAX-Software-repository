@@ -25,6 +25,36 @@
   const enabled = root.querySelector('#uu-enabled');
   const core = root.querySelector('#uu-core');
   const initialCore = core.value;
+  const coreNote = root.querySelector('#uu-core-note');
+  core.addEventListener('change', () => { coreNote.hidden = core.value !== 'h3c-nx30pro'; });
+
+  const dialog = root.querySelector('#uu-preview');
+  const image = root.querySelector('#uu-full-image');
+  const zoom = root.querySelector('#uu-zoom');
+  const canvas = root.querySelector('#uu-canvas');
+  let opener;
+  function setZoom(actual) {
+    image.toggleAttribute('data-zoomed', actual);
+    zoom.setAttribute('aria-pressed', String(actual));
+    zoom.textContent = actual ? '适应屏幕' : '原始大小';
+    canvas.scrollTop = canvas.scrollLeft = 0;
+  }
+  for (const link of root.querySelectorAll('[data-preview]')) {
+    link.addEventListener('click', event => {
+      if (typeof dialog.showModal !== 'function' || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      event.preventDefault();
+      opener = link;
+      image.alt = link.querySelector('img').alt;
+      image.src = link.href;
+      root.querySelector('#uu-preview-title').textContent = link.dataset.preview;
+      setZoom(false);
+      dialog.showModal();
+    });
+  }
+  zoom.addEventListener('click', () => setZoom(!image.hasAttribute('data-zoomed')));
+  root.querySelector('#uu-dismiss').addEventListener('click', () => dialog.close());
+  dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
+  dialog.addEventListener('close', () => { if (opener) opener.focus({preventScroll:true}); });
   form.addEventListener('change', () => {
     root.querySelector('#uu-feedback').textContent =
       enabled.checked !== enabled.defaultChecked || core.value !== initialCore ? '有未应用的更改' : '';

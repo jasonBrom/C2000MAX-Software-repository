@@ -19,9 +19,9 @@
         <label for="uu-core" class="uu:block! uu:mb-2! uu:mt-5! uu:p-0! uu:font-semibold! uu:text-base-content!">加速核心</label>
         <select id="uu-core" name="platform" class="uu:select uu:min-h-[42px]! uu:px-3! uu:w-full! uu:text-sm! uu:bg-base-100! uu:text-base-content! uu:border-base-300!">
           <option value="openwrt-aarch64" <%=platform == 'openwrt-aarch64' and 'selected' or ''%>>OpenWrt ARM64（通用）</option>
-          <option value="h3c-nx30pro" <%=platform == 'h3c-nx30pro' and 'selected' or ''%>>H3C NX30 Pro（兼容）</option>
+          <option value="h3c-nx30pro" <%=platform == 'h3c-nx30pro' and 'selected' or ''%>>H3C NX30 Pro（PC / 手机）</option>
         </select>
-        <p class="uu:mt-2! uu:mb-4! uu:text-base-content/75!">首次启用会从网易下载核心。切换核心会短暂中断加速。</p>
+        <p class="uu:mt-2! uu:mb-4! uu:text-base-content/75!"><span id="uu-core-note" <%=platform ~= 'h3c-nx30pro' and 'hidden' or ''%>>支持 PC 和手机游戏加速。</span>首次启用会从网易下载核心。切换核心会短暂中断加速。</p>
         <div class="uu:bg-base-200! uu:rounded-field! uu:p-4!" role="status" aria-live="polite">
           <div class="uu:font-semibold!" id="uu-phase"><%=pcdata(state.phase)%></div>
           <div class="uu:text-base-content/75! uu:empty:hidden! uu:wrap-anywhere!" id="uu-version"><%=pcdata(state.core or '')%></div>
@@ -39,12 +39,24 @@
           <button type="button" data-guide="ios" aria-controls="uu-ios" aria-pressed="true" class="uu:btn uu:btn-sm uu:text-[14px]! uu:min-h-[40px]! uu:px-4! uu:aria-pressed:bg-primary! uu:aria-pressed:text-primary-content!">iOS</button>
           <button type="button" data-guide="android" aria-controls="uu-android" aria-pressed="false" class="uu:btn uu:btn-sm uu:text-[14px]! uu:min-h-[40px]! uu:px-4! uu:aria-pressed:bg-primary! uu:aria-pressed:text-primary-content!">Android</button>
         </div>
-        <figure id="uu-ios" class="uu:m-0! uu:mt-4!"><img src="/luci-static/uuplugin/ios.png" alt="UU 主机加速 App 的 iOS 下载二维码" width="140" height="175" class="uu:object-contain uu:block! uu:w-[140px]! uu:h-auto! uu:max-w-full!">
+        <figure id="uu-ios" class="uu:m-0! uu:mt-4!"><a href="/luci-static/uuplugin/ios.png" data-preview="iOS 下载二维码" aria-label="放大 iOS 下载二维码" class="uu:inline-block! uu:max-w-full! uu:cursor-zoom-in!"><img src="/luci-static/uuplugin/ios.png" alt="UU 主机加速 App 的 iOS 下载二维码" width="140" height="175" class="uu:object-contain uu:block! uu:w-[140px]! uu:h-auto! uu:max-w-full!"></a>
           <figcaption class="uu:mt-2! uu:text-base-content/75!">用 iPhone 扫码，或<a href="https://apps.apple.com/cn/app/id1440256574" class="uu:text-primary! uu:underline!" target="_blank" rel="noopener">打开 App Store</a></figcaption></figure>
-        <figure id="uu-android" class="uu:m-0! uu:mt-4!"><a href="/luci-static/uuplugin/android.png" target="_blank" rel="noopener" class="uu:text-primary! uu:underline!"><img src="/luci-static/uuplugin/android.png" alt="Android 客户端设置图示" width="180" height="86" class="uu:object-contain uu:block! uu:max-w-full! uu:h-auto! uu:w-[180px]! uu:mb-2!">查看 Android 设置大图</a> · <a href="https://uu.163.com/console/" target="_blank" rel="noopener" class="uu:text-primary! uu:underline!">官网下载</a></figure>
+        <figure id="uu-android" class="uu:m-0! uu:mt-4!"><a href="/luci-static/uuplugin/android.png" data-preview="Android 设置图示" class="uu:text-primary! uu:underline!"><img src="/luci-static/uuplugin/android.png" alt="Android 客户端设置图示" width="180" height="86" class="uu:object-contain uu:block! uu:max-w-full! uu:h-auto! uu:w-[180px]! uu:mb-2!">查看 Android 设置大图</a> · <a href="https://uu.163.com/console/" target="_blank" rel="noopener" class="uu:text-primary! uu:underline!">官网下载</a></figure>
       </section>
     </div>
   </div>
+  <dialog id="uu-preview" aria-labelledby="uu-preview-title" class="uu:modal uu:p-3! uu:backdrop:bg-black/60!">
+    <div class="uu:modal-box uu:m-auto! uu:w-full! uu:max-w-[980px]! uu:max-h-[92vh]! uu:overflow-auto! uu:p-4! uu:rounded-box! uu:bg-base-100! uu:text-base-content!">
+      <div class="uu:flex! uu:flex-wrap! uu:items-center! uu:gap-2! uu:mb-3!">
+        <strong id="uu-preview-title" class="uu:flex-1! uu:text-[16px]!"></strong>
+        <button type="button" id="uu-zoom" aria-pressed="false" class="uu:btn uu:btn-sm uu:min-h-[40px]! uu:px-3! uu:text-sm!">原始大小</button>
+        <button type="button" id="uu-dismiss" autofocus class="uu:btn uu:btn-sm uu:min-h-[40px]! uu:px-3! uu:text-sm!">关闭</button>
+      </div>
+      <div id="uu-canvas" tabindex="0" aria-label="图片预览" class="uu:overflow-auto! uu:max-h-[70vh]! uu:overscroll-contain!">
+        <img id="uu-full-image" alt="" class="uu:object-contain uu:block! uu:mx-auto! uu:w-auto! uu:h-auto! uu:max-w-full! uu:max-h-[70vh]! uu:data-[zoomed]:max-w-none! uu:data-[zoomed]:max-h-none!">
+      </div>
+    </div>
+  </dialog>
 </section>
 <script src="/luci-static/uuplugin/settings.js?v=@VERSION@"></script>
 <%+footer%>

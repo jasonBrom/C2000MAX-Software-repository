@@ -1,0 +1,9 @@
+{
+  "package": "luci-app-nradio-apk-manager",
+  "title": "软件包管理",
+  "signingKey": "inst-apk-manager-public.pem",
+  "sha256": "c74fae252b04cf6554df93c2a32b82d33fb8730e24680bd439802cb90df3b216",
+  "changes": [
+    "原厂应用商店使用圆角图标，「管理」和「打开」的整块按钮可点击，并支持按下及键盘焦点反馈。"
+  ]
+}

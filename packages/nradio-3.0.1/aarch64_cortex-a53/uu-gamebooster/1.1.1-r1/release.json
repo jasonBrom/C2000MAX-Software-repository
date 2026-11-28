@@ -1,0 +1,10 @@
+{
+  "package": "luci-app-uugamebooster",
+  "title": "网易 UU 游戏加速器",
+  "signingKey": "inst-apk-manager-public.pem",
+  "sha256": "b6d76fd7764857560d687e86279878e15b549a22a4ccf358b9031e45a34bd28c",
+  "changes": [
+    "根据核心持有的加速隧道和下发配置显示运行状态。",
+    "标注 H3C 核心支持 PC 和手机加速，支持弹窗放大二维码及 Android 设置图。"
+  ]
+}

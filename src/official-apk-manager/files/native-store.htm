@@ -1,2 +1,9 @@
+<style>
+.app_all .app_icon_img, .app_installed .app_icon_img { border-radius: 20%; object-fit: contain; }
+[data-nr-apk] .action_list > li { float: left; }
+[data-nr-apk] a.action_list_li { display: block; text-decoration: none; }
+[data-nr-apk] a.action_list_li:active { border-color: #00aeff; transform: translateY(1px); }
+[data-nr-apk] a.action_list_li:focus-visible { outline: 2px solid #00aeff; outline-offset: 2px; }
+</style>
 <script type="application/json" id="nr-installed-apps"><%=initial%></script>
 <script src="/luci-static/nrpackages/native-store.js?v=@APK_VERSION@" data-version="@APK_VERSION@" data-api="<%=url('nradioadv','system','nrpackages')%>" data-root="<%=url()%>"></script>

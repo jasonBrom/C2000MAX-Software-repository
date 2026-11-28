@@ -3,6 +3,8 @@ set -eu
 umask 077
 unset IPTABLES_LIB_DIR IP6TABLES_LIB_DIR
 export XTABLES_LIBDIR=/tmp/uu/extensions
+# The journal is atomically replaced. A status poll only reads it and checks the live rules.
+if [ "$1" = --forwarding-status ]; then exec /usr/bin/lua /usr/libexec/uu-stock/xt.lua "$1"; fi
 exec 8>/var/lock/uu-stock-xt.lock
 flock -x 8
 exec /usr/bin/lua /usr/libexec/uu-stock/xt.lua "$@"

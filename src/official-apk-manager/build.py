@@ -10,7 +10,7 @@ import subprocess
 import tempfile
 
 NAME = "luci-app-nradio-apk-manager"
-VERSION = "1.9.8-r1"
+VERSION = "1.9.9-r1"
 FILES = Path(__file__).resolve().parent / "files"
 
 

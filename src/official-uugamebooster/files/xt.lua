@@ -36,6 +36,22 @@ local function remove(row)
 	if check == 1 then return true end
 	return check == 0 and run(row[1], command(row[2], row[3], chain, row[5]), true) == 0
 end
+if arg[1] == "--forwarding-status" then
+	for _, row in ipairs(rules) do
+		if row[3] == "-D" and (row[2] == "mangle" or row[2] == "nat") then
+			local spec = row[5] or {}
+			for i, value in ipairs(spec) do
+				local target = spec[i+1]
+				if (value == "-j" or value == "--jump") and
+				   (target == "TPROXY" or target == "REDIRECT" or target == "DNAT") and
+				   run(row[1], {"-t", row[2], "-C", row[4], unpack(spec)}, true) == 0 then
+					os.exit(0)
+				end
+			end
+		end
+	end
+	os.exit(1)
+end
 if arg[1] == "cleanup" then
 	for n = #rules, 1, -1 do
 		if remove(rules[n]) then table.remove(rules, n); save() end

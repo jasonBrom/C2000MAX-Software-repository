@@ -7,7 +7,7 @@
 }
 @plugin "daisyui" {
   themes: false;
-  include: button, toggle, select;
+  include: button, toggle, select, modal;
   logs: false;
 }
 @plugin "daisyui/theme" {
