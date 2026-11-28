@@ -1,12 +1,13 @@
 <%+header%>
 <link rel="stylesheet" href="/luci-static/nrpackages/daisyui.css?v=@APK_VERSION@">
+<!-- Stock LuCI wraps .main h2 text on ready. Its span must stay in the heading flow. -->
 <section id="nrpackages" data-version="@APK_VERSION@" class="nr:font-sans nr:text-[14px] nr:leading-[1.55] nr:text-left nr:text-base-content
       nr:[&_*]:box-border nr:[&_[hidden]]:hidden! nr:[&_:focus-visible]:outline-2
       nr:[&_:focus-visible]:outline-primary nr:[&_:focus-visible]:outline-offset-2 nr:box-border
       nr:w-[calc(100%-24px)] nr:max-w-[1040px] nr:mx-auto nr:mt-[18px] nr:mb-[28px] nr:rounded-[12px]
       nr:border nr:border-solid nr:border-base-300 nr:bg-base-100 nr:px-[30px] nr:pt-[26px]
       nr:pb-[16px] nr:max-md:w-[calc(100%-12px)] nr:max-md:my-[8px] nr:max-md:p-[15px]
-      nr:[&_dialog_h2]:h-auto nr:[&_p]:text-left nr:[&_small]:text-[12px] nr:[&_summary]:cursor-pointer
+      nr:[&_h2]:h-auto nr:[&_h2_span:only-child]:[all:unset] nr:[&_p]:text-left nr:[&_small]:text-[12px] nr:[&_summary]:cursor-pointer
       nr:[&_summary]:text-primary nr:[&_a]:underline-offset-2 nr:[&_.pk-btn]:inline-flex!
       nr:[&_.pk-btn]:items-center! nr:[&_.pk-btn]:justify-center! nr:[&_.pk-btn]:min-h-[36px]!
       nr:[&_.pk-btn]:h-auto! nr:[&_.pk-btn]:px-[12px]! nr:[&_.pk-btn]:py-[6px]!
@@ -60,20 +61,20 @@
     </footer>
   </section>
   <dialog class="nr:modal nr:fixed nr:inset-0 nr:m-0 nr:p-0 nr:max-w-none nr:max-h-none nr:w-full nr:h-full
-      nr:bg-transparent nr:border-0 nr:backdrop:bg-black/55" id="pk-providers" aria-labelledby="pk-cdn-title">
-    <div class="nr:modal-box nr:w-[min(460px,calc(100vw-32px))] nr:max-h-[calc(100dvh-32px)] nr:bg-base-100
+      nr:bg-transparent nr:border-0 nr:backdrop:bg-black/55" id="pk-providers" aria-labelledby="pk-cdn-title" aria-describedby="pk-cdn-description">
+    <div class="nr:modal-box nr:w-[calc(100%-32px)] nr:max-w-[460px] nr:min-w-0 nr:overscroll-contain nr:max-h-[calc(100dvh-32px)] nr:bg-base-100
       nr:text-base-content nr:rounded-[12px] nr:border nr:border-solid nr:border-base-300 nr:p-[22px]
       nr:max-md:p-[16px] nr:text-left nr:[&>p]:my-[8px] nr:[&>p]:wrap-anywhere"><h2 class="nr:m-0 nr:p-0 nr:border-0 nr:text-[19px] nr:leading-snug nr:font-semibold nr:text-base-content
-      nr:wrap-anywhere" id="pk-cdn-title">下载提供商</h2><p class="nr:text-[12px] nr:text-base-content/75 pk-muted">延迟由路由器实测，包含建立 HTTPS 连接至收到首字节的时间。</p><div class="nr:grid nr:gap-[7px] nr:my-[14px] nr-options"></div><p role="alert" class="nr:text-error nr:wrap-anywhere nr:whitespace-pre-wrap nr:empty:hidden pk-error"></p><form method="dialog" class="nr:modal-action nr:flex nr:flex-wrap nr:justify-end nr:items-center nr:gap-[7px] nr:pt-[14px]
+      nr:wrap-anywhere" id="pk-cdn-title">下载提供商</h2><p id="pk-cdn-description" class="nr:text-[12px] nr:text-base-content/75 pk-muted">延迟由路由器测量，从建立 HTTPS 连接计时至收到首字节。</p><div class="nr:grid nr:gap-[7px] nr:my-[14px] nr-options"></div><p role="alert" class="nr:text-error nr:wrap-anywhere nr:whitespace-pre-wrap nr:empty:hidden pk-error"></p><form method="dialog" class="nr:modal-action nr:flex nr:flex-wrap nr:justify-end nr:items-center nr:gap-[7px] nr:pt-[14px]
       nr:mt-[16px] nr:border-0 nr:border-t nr:border-solid nr:border-base-300 pk-foot"><button class="pk-btn nr:btn nr:btn-sm">关闭</button></form></div>
   </dialog>
   <dialog class="nr:modal nr:fixed nr:inset-0 nr:m-0 nr:p-0 nr:max-w-none nr:max-h-none nr:w-full nr:h-full
-      nr:bg-transparent nr:border-0 nr:backdrop:bg-black/55" id="pk-source" aria-labelledby="pk-source-title">
-    <div class="nr:modal-box nr:w-[min(460px,calc(100vw-32px))] nr:max-h-[calc(100dvh-32px)] nr:bg-base-100
+      nr:bg-transparent nr:border-0 nr:backdrop:bg-black/55" id="pk-source" aria-labelledby="pk-source-title" aria-describedby="pk-source-description">
+    <div class="nr:modal-box nr:w-[calc(100%-32px)] nr:max-w-[460px] nr:min-w-0 nr:overscroll-contain nr:max-h-[calc(100dvh-32px)] nr:bg-base-100
       nr:text-base-content nr:rounded-[12px] nr:border nr:border-solid nr:border-base-300 nr:p-[22px]
       nr:max-md:p-[16px] nr:text-left nr:[&>p]:my-[8px] nr:[&>p]:wrap-anywhere">
     <h2 class="nr:m-0 nr:p-0 nr:border-0 nr:text-[19px] nr:leading-snug nr:font-semibold nr:text-base-content
-      nr:wrap-anywhere" id="pk-source-title">选择默认软件源</h2><p class="nr:text-[12px] nr:text-base-content/75 pk-muted">所选软件源用于此插件的查询和安装。</p>
+      nr:wrap-anywhere" id="pk-source-title">选择默认软件源</h2><p id="pk-source-description" class="nr:text-[12px] nr:text-base-content/75 pk-muted">所选软件源用于查询和安装软件包。</p>
     <fieldset class="nr:grid nr:gap-[7px] nr:my-[12px] nr:border-0 nr:p-0 nr:[&_small]:block" id="pk-choices"><legend class="nr:sr-only pk-sr">默认软件源</legend>
       <label class="nr:flex nr:gap-[10px] nr:items-center nr:p-[10px] nr:m-0 nr:rounded-md nr:border nr:border-solid
       nr:border-base-300 nr:cursor-pointer nr:has-checked:border-primary nr:has-checked:bg-base-200"><input type="radio" name="pk-source" value="official"><span><b>原厂软件源</b><small>跟随设备当前的 OpenWrt 配置</small></span></label>
@@ -95,7 +96,7 @@
   </dialog>
   <dialog class="nr:modal nr:fixed nr:inset-0 nr:m-0 nr:p-0 nr:max-w-none nr:max-h-none nr:w-full nr:h-full
       nr:bg-transparent nr:border-0 nr:backdrop:bg-black/55" id="pk-risk" aria-labelledby="pk-risk-title">
-    <div class="nr:modal-box nr:w-[min(460px,calc(100vw-32px))] nr:max-h-[calc(100dvh-32px)] nr:bg-base-100
+    <div class="nr:modal-box nr:w-[calc(100%-32px)] nr:max-w-[460px] nr:min-w-0 nr:overscroll-contain nr:max-h-[calc(100dvh-32px)] nr:bg-base-100
       nr:text-base-content nr:rounded-[12px] nr:border nr:border-solid nr:border-base-300 nr:p-[22px]
       nr:max-md:p-[16px] nr:text-left nr:[&>p]:my-[8px] nr:[&>p]:wrap-anywhere">
     <div class="nr:grid nr:place-items-center nr:mb-[9px] nr:size-[27px] nr:rounded-full nr:border
@@ -109,7 +110,7 @@
   </dialog>
   <dialog class="nr:modal nr:fixed nr:inset-0 nr:m-0 nr:p-0 nr:max-w-none nr:max-h-none nr:w-full nr:h-full
       nr:bg-transparent nr:border-0 nr:backdrop:bg-black/55" id="pk-confirm" aria-labelledby="pk-action" aria-describedby="pk-action-package">
-    <div class="nr:modal-box nr:w-[min(460px,calc(100vw-32px))] nr:max-h-[calc(100dvh-32px)] nr:bg-base-100
+    <div class="nr:modal-box nr:w-[calc(100%-32px)] nr:max-w-[460px] nr:min-w-0 nr:overscroll-contain nr:max-h-[calc(100dvh-32px)] nr:bg-base-100
       nr:text-base-content nr:rounded-[12px] nr:border nr:border-solid nr:border-base-300 nr:p-[22px]
       nr:max-md:p-[16px] nr:text-left nr:[&>p]:my-[8px] nr:[&>p]:wrap-anywhere"><h2 class="nr:m-0 nr:p-0 nr:border-0 nr:text-[19px] nr:leading-snug nr:font-semibold nr:text-base-content
       nr:wrap-anywhere" id="pk-action"></h2>
@@ -121,7 +122,7 @@
   </dialog>
   <dialog class="nr:modal nr:fixed nr:inset-0 nr:m-0 nr:p-0 nr:max-w-none nr:max-h-none nr:w-full nr:h-full
       nr:bg-transparent nr:border-0 nr:backdrop:bg-black/55" id="pk-history" aria-labelledby="pk-log-title">
-    <div class="nr:modal-box nr:w-[min(460px,calc(100vw-32px))] nr:max-h-[calc(100dvh-32px)] nr:bg-base-100
+    <div class="nr:modal-box nr:w-[calc(100%-32px)] nr:max-w-[460px] nr:min-w-0 nr:overscroll-contain nr:max-h-[calc(100dvh-32px)] nr:bg-base-100
       nr:text-base-content nr:rounded-[12px] nr:border nr:border-solid nr:border-base-300 nr:p-[22px]
       nr:max-md:p-[16px] nr:text-left nr:[&>p]:my-[8px] nr:[&>p]:wrap-anywhere"><h2 class="nr:m-0 nr:p-0 nr:border-0 nr:text-[19px] nr:leading-snug nr:font-semibold nr:text-base-content
       nr:wrap-anywhere" id="pk-log-title">任务日志</h2><pre class="nr:bg-base-200 nr:text-base-content nr:border nr:border-solid nr:border-base-300 nr:rounded-md
@@ -131,7 +132,7 @@
   </dialog>
   <dialog class="nr:modal nr:fixed nr:inset-0 nr:m-0 nr:p-0 nr:max-w-none nr:max-h-none nr:w-full nr:h-full
       nr:bg-transparent nr:border-0 nr:backdrop:bg-black/55" id="pk-failure" aria-labelledby="pk-failure-title" aria-describedby="pk-failure-pkg pk-failure-summary">
-    <div class="nr:modal-box nr:w-[min(460px,calc(100vw-32px))] nr:max-h-[calc(100dvh-32px)] nr:bg-base-100
+    <div class="nr:modal-box nr:w-[calc(100%-32px)] nr:max-w-[460px] nr:min-w-0 nr:overscroll-contain nr:max-h-[calc(100dvh-32px)] nr:bg-base-100
       nr:text-base-content nr:rounded-[12px] nr:border nr:border-solid nr:border-base-300 nr:p-[22px]
       nr:max-md:p-[16px] nr:text-left nr:[&>p]:my-[8px] nr:[&>p]:wrap-anywhere">
     <h2 class="nr:m-0 nr:p-0 nr:border-0 nr:text-[19px] nr:leading-snug nr:font-semibold nr:text-base-content

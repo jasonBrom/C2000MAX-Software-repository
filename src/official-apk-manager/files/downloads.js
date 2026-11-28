@@ -45,7 +45,7 @@
       root.dataset.theme=.21*rgb[0]+.72*rgb[1]+.07*rgb[2]<120?'nr-dark':'nr-light';
       break;
     }
-    let data, locked=false, saving=false, pendingCore=null;
+    let data, locked=false, saving=false, pendingCore=null, providerRequest=0;
     const latency=new Map(), probes=new Map();
     let noticeTimer;
     function taskNotice(host,job,logLink) {
@@ -100,8 +100,12 @@
         .then(text=>{latency.set(p.id,{text,time:Date.now()});probes.delete(p.id);return text;});
       probes.set(p.id,task);return task;
     }
-    function providerLine(p) {
+    function providerLine(p,selectable=false) {
       const name=element('strong',p.name), domain=element('small',p.domain);
+      if(selectable) {
+        const check=element('span','✓','nr:hidden nr:group-aria-pressed:inline nr:ms-[6px] nr:text-primary');
+        check.setAttribute('aria-hidden','true');name.append(check);
+      }
       const info=element('span',null,'nr-provider-host nr:grid nr:min-w-0 nr:leading-normal nr:[&>strong]:text-[13px] nr:[&>small]:text-[12px] nr:[&>small]:font-normal nr:[&>small]:text-base-content/75'); info.append(name,domain);
       const delay=element('span','检测中…','nr-delay nr:ml-auto nr:whitespace-nowrap nr:text-[12px] nr:font-normal nr:tabular-nums nr:text-base-content/75');
       delay.title='路由器 HTTPS 首字节延迟';measure(p).then(text=>{delay.textContent=text;});
@@ -130,18 +134,30 @@
       if(!show) return;
       btn.onclick=async()=>{
         const err=dialog.querySelector('[role=alert]');
-        err.textContent='';
+        const list=dialog.querySelector('.nr-options'), requestId=++providerRequest;
+        const loading=element('p','正在读取下载线路…','nr:text-[13px] nr:text-base-content/75');
+        loading.setAttribute('role','status');
+        list.replaceChildren(loading);err.textContent='';
         if(!dialog.open) dialog.showModal();
         try {
-          await refresh();
-          const options=data.providers.map(p=>{
-            const option=element('button',null,'nr-provider-option nr:btn nr:btn-sm nr:aria-pressed:outline-2 nr:aria-pressed:outline-primary');option.type='button';option.dataset.nrProvider=p.id;
-            option.append(...providerLine(p));
-            option.onclick=async()=>{try {await save('provider',p.id);dialog.close();} catch(e){err.textContent=e.message;}};
+          const current=await request('cdn');
+          if(!dialog.open || requestId!==providerRequest) return;
+          settings(current);
+          const options=current.providers.map(p=>{
+            const option=element('button',null,'nr-provider-option nr:group nr:btn nr:btn-sm nr:aria-pressed:outline-2 nr:aria-pressed:outline-primary');option.type='button';option.dataset.nrProvider=p.id;
+            option.append(...providerLine(p,true));
+            option.onclick=async()=>{
+              try {
+                await save('provider',p.id);
+                if(requestId===providerRequest && dialog.open) dialog.close();
+              } catch(e) {if(requestId===providerRequest && dialog.open) err.textContent=e.message;}
+            };
             return option;
           });
-          dialog.querySelector('.nr-options').replaceChildren(...options);sync();
-        } catch(e) {err.textContent=e.message;}
+          list.replaceChildren(...options);sync();
+        } catch(e) {
+          if(dialog.open && requestId===providerRequest) {list.replaceChildren();err.textContent=e.message;}
+        }
       };
       chip();
     }

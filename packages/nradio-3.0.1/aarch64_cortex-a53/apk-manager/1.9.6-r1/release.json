@@ -1,0 +1,10 @@
+{
+  "package": "luci-app-nradio-apk-manager",
+  "title": "软件包管理",
+  "signingKey": "inst-apk-manager-public.pem",
+  "sha256": "93563e14ba83043a015eeea91c1e1100bf9e132e4a8f54c6f414142e1e9317ff",
+  "changes": [
+    "修复原厂主题脚本加载后弹窗标题与正文重叠，与应用标题共用同一修复。",
+    "六个弹窗按可用宽度排版，下载提供商增加选中标记和读取状态。"
+  ]
+}

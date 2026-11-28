@@ -2,8 +2,8 @@
   "schema": 1,
   "firmware": "nradio-3.0.1",
   "architecture": "aarch64_cortex-a53",
-  "revision": 12,
-  "manager": "1.9.5-r1",
+  "revision": 13,
+  "manager": "1.9.6-r1",
   "apps": [
     {
       "pkg": "luci-app-nradio-dual-pdu",
