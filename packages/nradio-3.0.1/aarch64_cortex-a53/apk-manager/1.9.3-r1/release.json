@@ -1,0 +1,10 @@
+{
+  "package": "luci-app-nradio-apk-manager",
+  "title": "软件包管理",
+  "signingKey": "inst-apk-manager-public.pem",
+  "sha256": "80f535026bc4c8bd48563da3c57026affa9e3545ac1558e6d26b3885bcfc8884",
+  "changes": [
+    "运行状态面板随页面滚动，消除状态卡片外层的独立滚动区域。",
+    "卸载 OpenClash 后清理本次卸载生成的内核、订阅及面板临时副本，并释放商店缓存的 OpenClash 安装包。"
+  ]
+}

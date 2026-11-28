@@ -1,6 +1,5 @@
 <script>
-// Only the stock page shell should grow with the document. OpenClash's dialogs
-// and editors keep their own scroll areas.
+// Let a wheel gesture over the startup ticker reach the page.
 {
     const shell = document.currentScript.closest('.main');
     if (shell) {
@@ -21,6 +20,16 @@ try {
 </script>
 <style>
 .nr-clash-page .main.nr-clash-main {height:auto;max-height:none;overflow:visible}
+.nr-clash-page #cbi-openclash :is(.cbi-section,.table-responsive,.oc):has(.main-cards-container),
+.nr-clash-page #cbi-openclash .main-cards-container {
+    height:auto;
+    max-height:none;
+    overflow:visible;
+    overflow-x:clip;
+}
+.nr-clash-page #cbi-openclash .main-cards-container > * {min-width:0}
+.nr-clash-page #cbi-openclash .main-card:has(.config-file-content.empty-state) {grid-template-rows:repeat(4,auto)}
+.nr-clash-page #cbi-openclash :is(.card-row,.sub-card):has(.config-file-content.empty-state) {height:auto}
 .nr-clash-page .nr-clash-main .oc #_oclog {overflow-y:hidden}
 .nr-clash-page body > .footer, .nr-clash-page body > .footer > .container {position:static}
 </style>

@@ -1,6 +1,48 @@
 #!/bin/sh
+umask 077
+state=/tmp/nradio-apk-manager
+record=$state/openclash-removal
+track_copy() {
+    src=$1; dest=$2
+    [ -e "$src" ] && [ ! -L "$dest" ] || return 0
+    if [ -d "$dest" ]; then dest="$dest/${src##*/}"; fi
+    if [ ! -e "$dest" ] && [ ! -L "$dest" ]; then printf '%s\n' "$dest"; fi
+}
+if [ "$1" = pre-commit ]; then
+    rm -f "$record"
+    [ -f /usr/share/openclash/openclash_core.sh ] || exit 0
+    mkdir -p "$state" || exit 1
+    # OpenClash uses the same temporary copies for upgrade and removal.
+    # Record only destinations that its pre-deinstall script can create.
+    {
+        if [ ! -e /tmp/openclash.bak ] && [ ! -L /tmp/openclash.bak ] && [ -f /etc/config/openclash ]; then
+            printf '%s\n' /tmp/openclash.bak
+            track_copy /etc/openclash /tmp/openclash
+            track_copy /usr/share/openclash/ui /tmp/openclash_ui
+            track_copy /www/luci-static/resources/openclash/pac /tmp/pac
+        fi
+    } > "$record"
+    exit $?
+fi
 # The vendor dispatcher caches the set of installed controllers across requests.
 if [ "$1" = post-commit ]; then
+    cache=/usr/share/nradio-apk/store-cache
+    if [ ! -e /usr/share/openclash/openclash_core.sh ] && [ -r /lib/apk/db/installed ] &&
+       ! grep -Fxq 'P:luci-app-openclash' /lib/apk/db/installed; then
+        if [ -f "$record" ]; then
+            while IFS= read -r path; do
+                case "$path" in
+                    /tmp/openclash|/tmp/openclash.bak|/tmp/openclash_ui|/tmp/pac) ;;
+                    /tmp/openclash/openclash|/tmp/openclash_ui/ui|/tmp/pac/pac)
+                        [ ! -L "${path%/*}" ] || continue ;;
+                    *) continue ;;
+                esac
+                rm -rf "$path"
+            done < "$record"
+        fi
+        rm -f "$cache"/luci-app-openclash-[0-9]*.apk "$cache"/luci-app-openclash-[0-9]*.apk.part
+    fi
+    rm -f "$record"
     # This firmware's Lua bytecode loader does not check source timestamps.
     rm -f /tmp/luci-indexcache /tmp/luci-modulecache/6C7563692E636F6E74726F6C6C65722E*
     /usr/libexec/nradio-apk/sync-apps || logger -t nrpackages 'Post-commit application indexing failed'
