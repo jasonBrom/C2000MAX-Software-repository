@@ -187,7 +187,7 @@ end
 
 local function operation(action)
     local op, pkg = http.formvalue("op"), http.formvalue("pkg") or ""
-    if op == "update" and action == "start" then pkg=""
+    if (op == "update" or op == "store-sync") and action == "start" then pkg=""
     elseif not (op=="add" or op=="del" or op=="upgrade" or op=="store-add" or op=="store-del") or not pkgname(pkg) then
         return reply({error="无效的软件包操作"})
     elseif pkg=="luci-app-nradio-apk-manager" or

@@ -23,7 +23,7 @@ fakeroot python3 tools/build-manager.py "$SDK" "$OUT" --sign-key "$MANAGER_SIGN_
 
 1. 更新对应源码版本，在新的空目录构建，确认 APK 内记录的包名、版本和架构。在对应原厂环境测试首次安装、升级和卸载。对切换 `ip-tiny` 的改动，另外验证无网络、无 APK 缓存时的安装结果。
 2. 在 `packages/<固件>/<架构>/<插件ID>/<完整版本>/` 新增 APK 与 `release.json`，按同插件已有清单格式填写变更说明、签名公钥文件名和文件 SHA-256。每次重新签名或重新打包需使用新的打包修订号。
-3. 更新商店时，在 `src/official-apk-manager/files/store.json` 填入新条目，核对上游版本、APK 身份、文件摘要和安装方式。升级管理器版本并重新打包。
+3. 更新商店时，按[应用维护说明](store.md)修改 `catalog/apps.json` 并签署新清单。`src/official-apk-manager/files/store.json` 用于管理器初装时的内置列表。
 4. 运行以下命令，提交源码、版本目录及生成的文件。CI 会检查 SHA-256、稳定目录和历史发布目录的不可变性。
 
 ```sh

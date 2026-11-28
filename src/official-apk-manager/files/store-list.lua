@@ -1,0 +1,54 @@
+local fs = require "nixio.fs"
+local json = require "luci.jsonc"
+local M = {
+    builtin = "/usr/share/nradio-apk/store",
+    cache = "/etc/nradio-apk-manager/store-v1"
+}
+
+local function read(path)
+    local raw = fs.readfile(path)
+    if raw then return json.parse(raw) end
+end
+
+function M.valid(data)
+    if type(data) ~= "table" or data.schema ~= 1 or data.firmware ~= "nradio-3.0.1" or
+        data.architecture ~= "aarch64_cortex-a53" or type(data.revision) ~= "number" or
+        data.revision < 1 or data.revision >= 1e9 or data.revision ~= math.floor(data.revision) or
+        type(data.apps) ~= "table" or #data.apps > 256 then return false end
+    local seen = {}
+    for _,a in ipairs(data.apps) do
+        if type(a) ~= "table" or type(a.pkg) ~= "string" or not a.pkg:match("^luci%-app%-[a-z0-9][a-z0-9+%.%-]*$") or
+            seen[a.pkg] or a.pkg == "luci-app-nradio-apk-manager" or type(a.version) ~= "string" or
+            type(a.title) ~= "string" or type(a.publisher) ~= "string" or type(a.description) ~= "string" or
+            not a.version:match("^%d[%w%.+_~%-]*$") or type(a.identity) ~= "string" or #a.identity ~= 30 or
+            not a.identity:match("^Q1[%w+/]+=$") or type(a.sha256) ~= "string" or #a.sha256 ~= 64 or
+            not a.sha256:match("^[0-9a-f]+$") or type(a.url) ~= "string" or not a.url:match("^https://[^%c%s]+$") or
+            (a.assetApi and (type(a.assetApi) ~= "string" or not a.assetApi:match("^https://[^%c%s]+$"))) or
+            type(a.route) ~= "string" or not a.route:match("^[%w_+/%-]+$") or
+            not (a.route:match("^admin/") or a.route:match("^nradioadv/")) or
+            (a.status ~= "active" and a.status ~= "maintenance") or
+            (a.status == "maintenance" and type(a.maintenanceReason) ~= "string") then return false end
+        seen[a.pkg] = true
+    end
+    return true
+end
+
+function M.load()
+    local builtin = assert(read(M.builtin .. "/apps.json"))
+    local revision = (fs.readfile(M.cache .. "/current") or ""):match("^(%d+)\n$")
+    if revision then
+        local dir = M.cache .. "/" .. revision
+        local data = read(dir .. "/apps.json")
+        if M.valid(data) and tostring(data.revision) == revision and fs.access(dir .. "/packages.adb") then
+            local bundled = {}
+            for _,a in ipairs(builtin) do
+                if a.bundled then bundled[a.pkg] = a.sha256 end
+            end
+            for _,a in ipairs(data.apps) do a.bundled = bundled[a.pkg] == a.sha256 end
+            return data.apps, dir, data.revision
+        end
+    end
+    return builtin, M.builtin, 0
+end
+
+return M

@@ -10,7 +10,7 @@ import subprocess
 import tempfile
 
 NAME = "luci-app-nradio-apk-manager"
-VERSION = "1.4.0-r1"
+VERSION = "1.5.0-r1"
 FILES = Path(__file__).resolve().parent / "files"
 
 
@@ -37,6 +37,8 @@ def build(sdk, output, key, adblock=False, kernel_feed=None, luci_feed=None, rel
             "apk": "usr/libexec/nradio-apk/apk",
             "catalog": "usr/libexec/nradio-apk/catalog",
             "store-package": "usr/libexec/nradio-apk/store-package",
+            "store-sync": "usr/libexec/nradio-apk/store-sync",
+            "store-list.lua": "usr/lib/lua/luci/model/nradio_store_list.lua",
             "store-hook": "etc/apk/commit_hooks.d/90-nradio-apps",
             "store.json": "usr/share/nradio-apk/store/apps.json",
             "store-model.lua": "usr/lib/lua/luci/model/nradio_apk_store.lua",
@@ -65,7 +67,7 @@ def build(sdk, output, key, adblock=False, kernel_feed=None, luci_feed=None, rel
                                    "DESCRIPTION": descriptions[0], "ICON": "app_default.png" if adblock else "nrpackages.png"}.items():
                     data = data.replace(f"@{tag}@", value)
                 dest.write_text(data)
-            dest.chmod(0o755 if source in {"transaction", "apk", "catalog", "refresh", "store-package", "store-hook", "sync-apps"} else 0o644)
+            dest.chmod(0o755 if source in {"transaction", "apk", "catalog", "refresh", "store-package", "store-sync", "store-hook", "sync-apps"} else 0o644)
         if not adblock:
             releases = (releases or FILES.parent.parent / "output").resolve()
             signer = subprocess.check_output(["openssl", "pkey", "-in", key, "-pubout"])

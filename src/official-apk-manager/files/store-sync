@@ -1,0 +1,37 @@
+#!/bin/sh
+set -eu
+umask 077
+channel=https://raw.githubusercontent.com/jasonBrom/C2000MAX-Software-repository/main/catalog/store-v1.apk
+cache=/etc/nradio-apk-manager/store-v1
+trust=/usr/share/nradio-apk/modules
+mkdir -p "$cache"
+# The transaction worker owns the lock. Recover temporary downloads after a power loss.
+for stale in "$cache"/.sync.*; do [ ! -d "$stale" ] || rm -rf "$stale"; done
+work=$(mktemp -d "$cache/.sync.XXXXXX")
+trap 'rm -rf "$work"' EXIT
+curl -fLsS --proto '=https' --proto-redir '=https' --max-filesize 1048576 --connect-timeout 8 --max-time 40 -o "$work/channel.apk" "$channel"
+apk --keys-dir "$trust" verify "$work/channel.apk"
+apk adbdump "$work/channel.apk" | grep -Fxq '  name: nradio-store-catalog' || { echo '清单包名不匹配。'; exit 1; }
+mkdir "$work/files"
+apk --keys-dir "$trust" extract --destination "$work/files" "$work/channel.apk"
+apk --keys-dir "$trust" verify "$work/files/packages.adb"
+rev=$(/usr/libexec/nradio-apk/store-package validate "$work/files/apps.json") || { echo '清单格式或固件型号不匹配。'; exit 1; }
+old=$(cat "$cache/current" 2>/dev/null || echo 0)
+[ "$rev" -ge "$old" ] || { echo '收到的应用清单版本早于本机，已保留现有清单。'; exit 1; }
+if [ -d "$cache/$rev" ]; then
+    if ! cmp -s "$work/files/apps.json" "$cache/$rev/apps.json"; then
+        echo '相同修订号对应不同内容，已保留现有清单。'; exit 1
+    fi
+    if [ "$rev" = "$old" ]; then echo "应用清单已是第 $rev 版。"; exit 0; fi
+else
+    mv "$work/files" "$cache/$rev"
+fi
+echo "$rev" > "$work/current"
+mv "$work/current" "$cache/current"
+# Retain the preceding snapshot for readers already rendering it.
+for dir in "$cache"/[0-9]*; do
+    [ -d "$dir" ] || continue
+    case "${dir##*/}" in "$rev"|"$old") continue ;; esac
+    rm -rf "$dir"
+done
+echo "已同步应用清单，第 $rev 版。"

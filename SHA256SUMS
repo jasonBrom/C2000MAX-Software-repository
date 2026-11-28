@@ -1,4 +1,5 @@
 28b4b6a934f31fad05c09640923074f2cfd7392a1e5d40cd5e0b55bd1fc6478d  packages/nradio-3.0.1/aarch64_cortex-a53/apk-manager/1.4.0-r1/luci-app-nradio-apk-manager-1.4.0-r1.apk
+abedb9994551aedb6ad42856ef44a06602d0640a9a0498d69d1e0a28570a8ef1  packages/nradio-3.0.1/aarch64_cortex-a53/apk-manager/1.5.0-r1/luci-app-nradio-apk-manager-1.5.0-r1.apk
 5ee63baa2954ddacce9217d6c15aa24cca9199690545ae4c6ee3fb852beade16  packages/nradio-3.0.1/aarch64_cortex-a53/dual-pdu/1.6.4-r4/luci-app-nradio-dual-pdu-1.6.4-r4.apk
 1ead14fe3de7212350f27b5da7224644f0e27f44e09a2e6438667ccba9c4386f  keys/inst-apk-manager-public.pem
 1991d6b21629b3877d1488bc92832bf5937f1d7f786d6301f10c76e0c3c1579d  keys/inst-dual-pdu-public.pem

@@ -57,7 +57,7 @@ function M.apps()
             items[#items+1]=pkg
         end
     end
-    local catalog=json.parse(assert(fs.readfile("/usr/share/nradio-apk/store/apps.json")))
+    local catalog, _, revision=require("luci.model.nradio_store_list").load()
     for _,app in ipairs(catalog) do
         app.current=installed[app.pkg]
         app.managed=native[app.pkg] or false
@@ -66,7 +66,7 @@ function M.apps()
             app.upgradable=util.exec("/usr/bin/apk version -t '"..app.current.."' '"..app.version.."'"):match("^<")~=nil
         end
     end
-    return {installed=items, catalog=catalog}
+    return {installed=items, catalog=catalog, revision=revision}
 end
 
 -- Stock LuCI starts a fresh Lua CGI for each request. Extend only the two page

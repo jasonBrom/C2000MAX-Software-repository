@@ -1,0 +1,11 @@
+{
+  "package": "luci-app-nradio-apk-manager",
+  "title": "软件包管理",
+  "signingKey": "inst-apk-manager-public.pem",
+  "sha256": "abedb9994551aedb6ad42856ef44a06602d0640a9a0498d69d1e0a28570a8ef1",
+  "changes": [
+    "软件商店可独立刷新仓库签名的应用清单，新增和下架应用即时同步到本机。",
+    "支持搜索、显示维护原因、暂停安装和更新，保留已安装应用的打开和卸载入口。",
+    "支持同时取得清单中的应用依赖，内置双 PDU 分流和 ip-full 继续支持离线安装。"
+  ]
+}

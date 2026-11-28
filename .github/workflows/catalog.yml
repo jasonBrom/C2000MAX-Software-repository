@@ -22,3 +22,15 @@ jobs:
           else
             python3 tools/catalog.py
           fi
+      - name: Verify signed store list and APK identities
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          docker run --rm -v "$PWD:/repo:ro" -w /repo -e BASE alpine:3.23 sh -ec '
+            apk add --no-cache git python3
+            git config --global --add safe.directory /repo
+            if [ -n "$BASE" ] && [ "$BASE" != 0000000000000000000000000000000000000000 ]; then
+              python3 tools/store_catalog.py --base "$BASE"
+            else
+              python3 tools/store_catalog.py
+            fi'

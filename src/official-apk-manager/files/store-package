@@ -1,10 +1,39 @@
 #!/usr/bin/lua
 local fs = require "nixio.fs"
 local json = require "luci.jsonc"
-local apps = json.parse(assert(fs.readfile("/usr/share/nradio-apk/store/apps.json")))
+local list = require "luci.model.nradio_store_list"
+if arg[1] == "validate" then
+    local data = json.parse(fs.readfile(arg[2]) or "")
+    if not list.valid(data) then os.exit(1) end
+    print(data.revision)
+    os.exit(0)
+end
+local apps, directory = list.load()
+if arg[1] == "directory" then print(directory); os.exit(0) end
+if arg[1] == "planned" then
+    local selected = {}
+    for line in io.lines(arg[2]) do
+        local action, pkg, change = line:match("^%(%s*%d+/%s*%d+%) (%a+) ([^ ]+) %((.+)%)$")
+        if pkg and action ~= "Purging" and action ~= "Removing" then
+            selected[pkg] = change:match("([^ ]+)$")
+        end
+    end
+    for _,app in ipairs(apps) do
+        if selected[app.pkg] == app.version then
+            if app.status == "maintenance" then
+                io.stderr:write(app.title .. " 维护中：" .. app.maintenanceReason .. "\n")
+                os.exit(1)
+            end
+            print(app.pkg)
+        end
+    end
+    os.exit(0)
+end
 for _,app in ipairs(apps) do
     if app.pkg == arg[1] then
         if arg[2] == "pin" then print(app.pkg .. "><" .. app.identity)
+        elseif arg[2] == "available" then
+            if app.status == "maintenance" then print(app.maintenanceReason); os.exit(1) end
         elseif arg[2] == "bundled" then os.exit(app.bundled and 0 or 1)
         elseif arg[2] == "remove-notice" then print(app.removeNotice or "")
         elseif arg[2] == "download" then

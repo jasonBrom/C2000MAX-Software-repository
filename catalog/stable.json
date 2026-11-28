@@ -6,13 +6,13 @@
       "id": "apk-manager",
       "title": "软件包管理",
       "package": "luci-app-nradio-apk-manager",
-      "version": "1.4.0-r1",
+      "version": "1.5.0-r1",
       "firmware": "nradio-3.0.1",
       "architecture": "aarch64_cortex-a53",
-      "tag": "apk-manager-1.4.0-r1",
-      "path": "packages/nradio-3.0.1/aarch64_cortex-a53/apk-manager/1.4.0-r1/luci-app-nradio-apk-manager-1.4.0-r1.apk",
-      "url": "https://github.com/jasonBrom/C2000MAX-Software-repository/releases/download/apk-manager-1.4.0-r1/luci-app-nradio-apk-manager-1.4.0-r1.apk",
-      "sha256": "28b4b6a934f31fad05c09640923074f2cfd7392a1e5d40cd5e0b55bd1fc6478d",
+      "tag": "apk-manager-1.5.0-r1",
+      "path": "packages/nradio-3.0.1/aarch64_cortex-a53/apk-manager/1.5.0-r1/luci-app-nradio-apk-manager-1.5.0-r1.apk",
+      "url": "https://github.com/jasonBrom/C2000MAX-Software-repository/releases/download/apk-manager-1.5.0-r1/luci-app-nradio-apk-manager-1.5.0-r1.apk",
+      "sha256": "abedb9994551aedb6ad42856ef44a06602d0640a9a0498d69d1e0a28570a8ef1",
       "signingKey": "keys/inst-apk-manager-public.pem"
     },
     {

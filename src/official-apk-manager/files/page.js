@@ -6,7 +6,7 @@
   const rgb = getComputedStyle(surface).backgroundColor.match(/[\d.]+/g);
   if (rgb && rgb[3] !== '0' && .21*rgb[0]+.72*rgb[1]+.07*rgb[2] < 120) root.dataset.theme='dark';
   const el = id => document.getElementById('pk-' + id);
-  const labels = {add: '安装', del: '卸载', upgrade: '更新', 'store-add':'安装', 'store-del':'卸载'};
+  const labels = {add: '安装', del: '卸载', upgrade: '更新', 'store-add':'安装', 'store-del':'卸载', 'store-sync':'同步应用列表'};
   const profiles = {official:'原厂软件源', '39':'imm软件源', custom:'自定义软件源'};
   let page = 1, pages = 1, serial = 0, preview = null, pending = false, active = false, lastJob = '', timer;
   let settings, scope = 'repositories', ticket, riskTimer, readUntil;
@@ -77,34 +77,42 @@
     };
     parent.append(b);
   }
-  function renderStore(apps) {
+  function renderStore(apps, revision) {
     const frag=document.createDocumentFragment();
-    for(const app of apps) {
+    const query=el('query').value.trim().toLowerCase();
+    const matches=apps.filter(a=>[a.title,a.pkg,a.publisher].some(value=>value.toLowerCase().includes(query)));
+    for(const app of matches) {
       const card=node('article',null,'pk-row pk-app'), main=node('div',null,'pk-main');
-      if(app.logo){const icon=node('img');icon.src=app.logo;icon.alt='';icon.width=48;icon.height=48;card.append(icon);}
+      const icon=node('img');icon.src=app.logo || '/luci-static/nradio/images/icon/nrpackages.png';icon.alt='';icon.width=48;icon.height=48;card.append(icon);
       main.append(node('h2',app.title),node('p',app.description,'pk-desc'),
-        node('div',app.publisher+' · '+app.version+(app.current?' · 已安装 '+app.current:''),'pk-meta'));
+        node('div',app.publisher+' · '+app.version+(app.bundled?' · 可离线安装':'')+(app.current?' · 已安装 '+app.current:''),'pk-meta'));
+      const available=app.status!=='maintenance';
+      if(!available) main.append(node('p','维护中 · '+app.maintenanceReason,'pk-meta'));
       const controls=node('div',null,'pk-buttons');
       if(app.current){
         const open=node('a','打开','pk-open');open.href=root.dataset.root.replace(/\/$/,'')+'/'+app.route;open.target='_top';controls.append(open);
-        if(app.upgradable && (!app.managed || app.bundled))action(controls,'store-add',app.pkg,'更新');
+        if(available && app.upgradable && (!app.managed || app.pkg==='luci-app-nradio-dual-pdu'))action(controls,'store-add',app.pkg,'更新');
         if(app.managed){
           const manage=node('a','前往原厂应用中心卸载','pk-open');manage.href=root.dataset.root.replace(/\/$/,'')+'/nradioadv/system/appcenter';manage.target='_top';controls.append(manage);
         } else action(controls,'store-del',app.pkg);
-      }else action(controls,'store-add',app.pkg);
+      }else if(available) action(controls,'store-add',app.pkg);
       card.append(main,controls);frag.append(card);
     }
+    if(!matches.length) frag.append(node('p',query?'没有匹配的应用。':'当前清单暂无应用。','pk-empty'));
     el('result').replaceChildren(frag);
+    el('count').textContent=(revision?'仓库清单第 '+revision+' 版':'内置清单')+' · '+matches.length+' 个应用';
     buttons();
   }
   async function list() {
     const seq = ++serial;
     try {
-      el('search').hidden=scope==='store';
-      root.querySelector('.pk-pager').hidden=scope==='store';
+      el('update').textContent=scope==='store'?'刷新应用列表':'刷新索引';
+      el('query').placeholder=scope==='store'?'搜索名称、包名或作者':'输入软件包名称';
+      el('query').setAttribute('aria-label',el('query').placeholder);
+      el('prev').parentElement.hidden=scope==='store';
       if(scope==='store'){
         const data=await api('apps');
-        if(seq===serial)renderStore(Array.isArray(data.catalog)?data.catalog:[]);
+        if(seq===serial)renderStore(Array.isArray(data.catalog)?data.catalog:[],data.revision);
         return;
       }
       if (!settings?.mode) {
@@ -220,7 +228,7 @@
   el('search').onsubmit=e=>{e.preventDefault();page=1;el('notice').textContent='';list();};
   el('scope').onclick=e=>{
     const b=e.target.closest('[data-scope]'); if(!b || b.dataset.scope===scope) return;
-    scope=b.dataset.scope; page=1; el('notice').textContent='';
+    scope=b.dataset.scope; page=1; el('query').value=''; el('notice').textContent='';
     const u=new URL(location.href);u.searchParams.set('scope',scope);history.replaceState(null,'',u);
     for(const item of el('scope').children) item.setAttribute('aria-pressed',String(item===b));
     list();
@@ -230,7 +238,7 @@
   el('cancel').onclick=()=>el('confirm').close();
   el('confirm').onclose=()=>{preview=null;};
   el('run').onclick=()=>{const p=preview;el('confirm').close();if(p)start(p);};
-  el('update').onclick=()=>start({op:'update'});
+  el('update').onclick=()=>start({op:scope==='store'?'store-sync':'update'});
   el('manage').onclick=()=>openSources();
   el('choices').onchange=showChoice; el('choose').onclick=choose;
   el('source-cancel').onclick=()=>el('source').close();
