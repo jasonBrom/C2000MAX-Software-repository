@@ -1,0 +1,10 @@
+{
+  "package": "luci-app-nradio-apk-manager",
+  "title": "软件包管理",
+  "signingKey": "inst-apk-manager-public.pem",
+  "sha256": "4febcf6fc437ab9f68a02b955e3f885d210edc7bafcfc500b755874eb8a30902",
+  "changes": [
+    "从原厂应用商店点击「管理」或从软件商店打开插件时，以完整页面显示原厂导航，保留搜索条件。",
+    "原厂内嵌页面继续使用紧凑布局，OpenClash 保持整页打开。"
+  ]
+}

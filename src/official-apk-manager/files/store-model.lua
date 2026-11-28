@@ -76,24 +76,38 @@ function M.apps()
     return {installed=items, catalog=plugins, manager=manager, revision=revision}
 end
 
--- Stock LuCI starts a fresh Lua CGI for each request. Extend only the two page
--- renders here, leaving the original templates, RPC actions and APK files owned by their packages.
+-- The stock dispatcher marks registered app routes as inner pages even outside an iframe.
+-- Stock uhttpd does not reliably pass frame metadata to Lua CGI. Links we open
+-- as full pages are marked. Bookmarks and native dialogs can detect their context.
 function M.attach()
-    local path=require("luci.http").getenv("PATH_INFO") or ""
+    local http=require "luci.http"
+    local path=http.getenv("PATH_INFO") or ""
     local store=path:match("^/nradioadv/system/appcenter/?$")
     local clash=path=="/admin/services/openclash" or path:match("^/admin/services/openclash/")
-    if not store and not clash then return end
+    local plugin_page=(path:match("^/nradioadv/") or path:match("^/admin/")) and http.getenv("REQUEST_METHOD")=="GET"
+    if not plugin_page and not store and not clash then return end
     local tpl=require "luci.template"
     local original=tpl.Template.render
     local rendered=false
     tpl.Template.render=function(self, scope)
         scope=scope or getfenv(2)
+        local registered_page=false
+        if plugin_page and self.name=="header" and dsp._INNTER_PAGE and not dsp._CHANNEL and dsp.context.authsession then
+            registered_page=true
+            dsp._INNTER_PAGE=http.formvalue("nr_nav")~="full"
+        end
         if store and self.name=="footer" and not rendered and dsp.context.authsession then
             rendered=true
             local initial=json.stringify(M.apps().installed):gsub("<","\\u003c")
             tpl.render("nrpackages-native-store",{initial=initial})
         end
         original(self,scope)
+        if registered_page then
+            http.write([[<script>(function(){const url=new URL(location.href),full=window.self===window.top;
+if(full===(url.searchParams.get('nr_nav')==='full'))return;
+if(full)url.searchParams.set('nr_nav','full');else url.searchParams.delete('nr_nav');
+location.replace(url.href);})();</script>]])
+        end
         if clash and self.name=="header" and not rendered and dsp.context.authsession then
             rendered=true
             local parent=node_at("admin/services/openclash")

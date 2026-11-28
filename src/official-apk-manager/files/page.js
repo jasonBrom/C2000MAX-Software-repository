@@ -147,7 +147,7 @@
       if(!available) main.append(node('p','维护中 · '+app.maintenanceReason,'pk-meta nr:text-[12px] nr:text-base-content/75 nr:[&_a]:text-primary nr:[&_a]:underline'));
       const controls=node('div',null,'pk-buttons nr:flex nr:flex-wrap nr:items-center nr:gap-[6px] nr:justify-end nr:max-md:justify-start');
       if(app.current){
-        const open=node('a','打开',available && app.upgradable ? 'pk-btn nr:btn nr:btn-sm' : 'pk-btn nr:btn nr:btn-sm nr:btn-primary');open.href=root.dataset.root.replace(/\/$/,'')+'/'+app.route;open.target='_top';controls.append(open);
+        const open=node('a','打开',available && app.upgradable ? 'pk-btn nr:btn nr:btn-sm' : 'pk-btn nr:btn nr:btn-sm nr:btn-primary');open.href=root.dataset.root.replace(/\/$/,'')+'/'+app.route+'?nr_nav=full';open.target='_top';controls.append(open);
         if(available && app.upgradable) action(controls,'store-upgrade',app.pkg,'更新至 '+app.version);
         if(app.managed){
           const manage=node('a','前往原厂应用中心卸载','pk-btn nr:btn nr:btn-sm nr:btn-ghost nr:text-base-content/75 nr:hover:text-error');manage.href=root.dataset.root.replace(/\/$/,'')+'/nradioadv/system/appcenter';manage.target='_top';controls.append(manage);

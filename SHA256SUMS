@@ -8,6 +8,7 @@ ecbb62e06bfa61a60ae0729cb89524f2cc487872b168c9799a66fc6cf6b66bc5  packages/nradi
 5daba52266b09e6a528fb49a23902ef7cd27cdd816188129d004f402375c1adf  packages/nradio-3.0.1/aarch64_cortex-a53/apk-manager/1.8.0-r1/luci-app-nradio-apk-manager-1.8.0-r1.apk
 2ee08b89bf8a8bebd368bdd39cd2100e9d9c913e5058ef82210e542bb46b9934  packages/nradio-3.0.1/aarch64_cortex-a53/apk-manager/1.9.0-r1/luci-app-nradio-apk-manager-1.9.0-r1.apk
 349dbafeb6b22e2a507f7e12c50513505f7fae0d4e40a2f8373b0d5450a45754  packages/nradio-3.0.1/aarch64_cortex-a53/apk-manager/1.9.1-r1/luci-app-nradio-apk-manager-1.9.1-r1.apk
+4febcf6fc437ab9f68a02b955e3f885d210edc7bafcfc500b755874eb8a30902  packages/nradio-3.0.1/aarch64_cortex-a53/apk-manager/1.9.10-r1/luci-app-nradio-apk-manager-1.9.10-r1.apk
 74d786038d07457f0587a253b32108bcf14093a2d47dbfcd5d56cb942bdb2f16  packages/nradio-3.0.1/aarch64_cortex-a53/apk-manager/1.9.2-r1/luci-app-nradio-apk-manager-1.9.2-r1.apk
 80f535026bc4c8bd48563da3c57026affa9e3545ac1558e6d26b3885bcfc8884  packages/nradio-3.0.1/aarch64_cortex-a53/apk-manager/1.9.3-r1/luci-app-nradio-apk-manager-1.9.3-r1.apk
 1d90c387e5fd63fe650e16767e768e6b85a28d5267ed664e579d3029380fd49a  packages/nradio-3.0.1/aarch64_cortex-a53/apk-manager/1.9.4-r1/luci-app-nradio-apk-manager-1.9.4-r1.apk

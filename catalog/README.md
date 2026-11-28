@@ -1,6 +1,6 @@
 # 软件商店应用列表
 
-C2000MAX 原厂 3.0.1 · 清单修订 18 · 3 个应用
+C2000MAX 原厂 3.0.1 · 清单修订 19 · 3 个应用
 
 | 应用 | APK 包名 | 版本 | 作者 | 发布者 | 状态 |
 | --- | --- | --- | --- | --- | --- |
@@ -8,7 +8,7 @@ C2000MAX 原厂 3.0.1 · 清单修订 18 · 3 个应用
 | [OpenClash](<https://github.com/vernesong/OpenClash>) | `luci-app-openclash` | 0.48.002 | vernesong | vernesong | 已上架 |
 | [网易 UU 游戏加速器](<https://github.com/jasonBrom/immortalwrt-c2000-max/tree/4adc8966f766ece17b739d468b42ac301ec7fa0f/package/custom/luci-app-uugamebooster>) | `luci-app-uugamebooster` | 1.1.1-r1 | Openwrt.org / inst. / 网易 UU（核心） | inst. | 已上架 · 兼容迁移 |
 
-软件包管理器稳定版为 1.9.9-r1。
+软件包管理器稳定版为 1.9.10-r1。
 
 在管理器的「软件商店」点击「检查更新」即可同步。维护者在清单中添加、更新或下架应用后，重新签署清单并提交。
 

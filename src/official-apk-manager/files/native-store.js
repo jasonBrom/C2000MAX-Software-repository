@@ -26,10 +26,10 @@
           li.append(a);menu.append(li);
           return a;
         }
-        const manage=api+'?scope='+(app.inStore?'store':'installed')+'&q='+encodeURIComponent(app.name);
-        link('管理',manage);
+        const manage=api+'?scope='+(app.inStore?'store':'installed')+'&q='+encodeURIComponent(app.name)+'&nr_nav=full';
+        link('管理',manage).target='_top';
         if(app.route){
-          link('打开',root+'/'+app.route).target='_top';
+          link('打开',root+'/'+app.route+'?nr_nav=full').target='_top';
         }
         actions.append(menu);card.append(icon,info,actions);container.append(card);
       }
@@ -50,10 +50,11 @@
   if(typeof original==='function') window.show_app_data=function(data){const result=original.apply(this,arguments);render();return result;};
   // Imported LuCI apps may already have a native card or a pinned tab.
   const direct=route=>typeof route==='string' && /^\/?admin(?:\/[\w+-]+)+$/.test(route);
-  const navigate=route=>window.top.location.assign(root+'/'+route.replace(/^\//,''));
+  const manager=route=>/^\/?nradioadv\/system\/nrpackages$/.test(route);
+  const navigate=route=>window.top.location.assign(root+'/'+route.replace(/^\//,'')+'?nr_nav=full');
   const callback=window.callback, action=window.app_action;
   if(typeof callback==='function') window.callback=function(id,route){
-    if(direct(route)) return navigate(route);
+    if(direct(route)||manager(route)) return navigate(route);
     return callback.apply(this,arguments);
   };
   if(typeof action==='function') window.app_action=function(name,op,id,route){
