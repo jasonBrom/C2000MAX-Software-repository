@@ -8,6 +8,8 @@
 
 检查时尝试获取 GitHub 主分支提交号，从用户选择的提供商读取该提交的签名清单。GitHub 提交查询不可用时使用所选线路的分支清单，此时可见版本取决于节点缓存。
 
+[Mo 插件库的 C2000MAX 适配记录](mo-compatibility.md)列出原作者、原包名及适配状态。
+
 ## 上架与更新
 
 1. 在适配的原厂系统验证安装、打开和卸载。确认 APK 内的包名、版本、LuCI 入口及依赖可用。仓库自建应用按[发布流程](releases.md)保存版本。第三方应用可以使用作者发布的版本固定 HTTPS 下载地址。
@@ -29,6 +31,7 @@ python3 tools/store_catalog.py --apk "$APK" --base origin/main
 | `pkg`、`version` | APK 内声明的 LuCI 应用包名与完整版本 |
 | `title`、`description`、`publisher` | 页面名称、用途与发布者 |
 | `author`、`homepage` | 可选，插件原作者或开发团队的署名，以及项目的 HTTPS 主页。转发上游插件时分别填写作者和发布者。未知的字段可以省略。 |
+| `migrationSource` | 兼容迁移的来源库名称，例如 `Mo 的插件库`。适配并验证后填写，同时按原作填写 `author`；商店会显示「兼容迁移」。项目地址未经确认时省略 `homepage`。 |
 | `url`、`sha256` | 固定版本的 APK 下载地址、原文件的 64 位十六进制 SHA-256 |
 | `githubPath` | 可选，填写 GitHub 原始文件路径，格式为 `所有者/仓库/标签或提交/文件路径`。三个提供商均应能取得与 `sha256` 相符的同一文件。仅有 Release 资产的条目沿用 `url`。 |
 | `route` | LuCI 相对入口，例如 `admin/services/openclash` |

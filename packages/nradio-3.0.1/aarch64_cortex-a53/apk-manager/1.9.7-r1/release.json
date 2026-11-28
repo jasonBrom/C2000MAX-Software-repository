@@ -1,0 +1,10 @@
+{
+  "package": "luci-app-nradio-apk-manager",
+  "title": "软件包管理",
+  "signingKey": "inst-apk-manager-public.pem",
+  "sha256": "63f776f537681816145e7abf80c2994503647bb5d029e8ae1c5298fc56f9c0d5",
+  "changes": [
+    "支持为已适配的第三方插件显示「兼容迁移」和原作者。",
+    "商店条目省略项目主页时，软件包列表也不显示未经确认的链接。"
+  ]
+}

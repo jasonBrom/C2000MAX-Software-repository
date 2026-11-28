@@ -27,6 +27,8 @@ function M.valid(data)
             seen[a.pkg] or (a.pkg==M.manager and a~=data.manager) or type(a.version) ~= "string" or
             type(a.title) ~= "string" or type(a.publisher) ~= "string" or type(a.description) ~= "string" or
             (a.author ~= nil and (type(a.author) ~= "string" or a.author == "")) or
+            (a.migrationSource ~= nil and (type(a.migrationSource) ~= "string" or not a.migrationSource:match("%S") or
+                type(a.author) ~= "string" or not a.author:match("%S"))) or
             (a.homepage ~= nil and (type(a.homepage) ~= "string" or not a.homepage:match("^https://[^%c%s]+$"))) or
             not a.version:match("^%d[%w%.+_~%-]*$") or type(a.identity) ~= "string" or #a.identity ~= 30 or
             not a.identity:match("^Q1[%w+/]+=$") or type(a.sha256) ~= "string" or #a.sha256 ~= 64 or

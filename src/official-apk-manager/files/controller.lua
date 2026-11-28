@@ -149,9 +149,11 @@ function list()
                 for _, dep in ipairs(a.depends or {}) do kernel=dep:match("^kernel=(.+)$"); if kernel then break end end
             end
             local app = entries[n]
+            local homepage = v and v.url
+            if app then homepage = app.homepage end
             if v then items[#items+1]={name=n, current=i and i.version, candidate=a and a.version,
                 author=app and app.author, publisher=app and app.publisher, maintainer=v.maintainer,
-                homepage=(app and app.homepage) or v.url,
+                homepage=homepage, migrationSource=app and app.migrationSource,
                 kernel=kernel, description=v.description, size=v["installed-size"], managed=managed[n] or n=="luci-app-nradio-apk-manager"} end
         end
     end

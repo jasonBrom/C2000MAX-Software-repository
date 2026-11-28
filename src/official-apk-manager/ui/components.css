@@ -3,7 +3,7 @@
 @import "tailwindcss/utilities.css" source("../files");
 @plugin "daisyui" {
   themes: false;
-  include: button, tab, input, textarea, progress, modal;
+  include: badge, button, tab, input, textarea, progress, modal;
   logs: false;
 }
 @plugin "daisyui/theme" {

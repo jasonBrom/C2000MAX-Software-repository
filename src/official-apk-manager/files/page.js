@@ -110,6 +110,11 @@
         line.append(link);
       }
     }
+    if(app.migrationSource) {
+      const badge=node('span','兼容迁移','nr:badge nr:badge-sm nr:badge-outline nr:text-[12px] nr:h-auto nr:px-[6px] nr:leading-normal nr:mr-[6px] nr:align-middle');
+      badge.title='迁移来源：'+app.migrationSource;
+      line.prepend(badge);
+    }
     if(line.textContent) parent.append(line);
   }
   function renderStore(apps, revision, manager) {

@@ -35,11 +35,14 @@ def validate(data):
     seen = set()
     for app in data["apps"]:
         required = {"pkg", "title", "publisher", "description", "status", "version", "url", "sha256", "route", "removeNotice"}
-        optional = {"author", "homepage", "logo", "assetApi", "githubPath", "maintenanceReason"}
+        optional = {"author", "homepage", "logo", "assetApi", "githubPath", "maintenanceReason", "migrationSource"}
         require(required <= app.keys() <= required | optional, f"Unexpected or missing fields: {app.keys()}")
         for k, v in app.items():
             require(isinstance(v, str) and 0 < len(v) <= 1024 and all(ord(c) >= 32 for c in v), k)
         pkg = app["pkg"]
+        if "migrationSource" in app:
+            require(app["migrationSource"].strip() and app.get("author", "").strip(),
+                    f"{pkg}: a compatibility port needs its source and original author")
         require(app["removeNotice"].strip(), f"{pkg}: describe what uninstall removes or keeps")
         require(re.fullmatch(r"luci-app-[a-z0-9][a-z0-9+.-]{0,100}", pkg)
                 and pkg != "luci-app-nradio-apk-manager" and pkg not in seen, f"Invalid/duplicate package {pkg}")
@@ -116,6 +119,8 @@ def public_list(data):
     for app in data["apps"]:
         status = "已上架" if app["status"] == "active" else "维护中 · " + cell(app["maintenanceReason"])
         title = cell(app["title"])
+        if app.get("migrationSource"):
+            status += " · 兼容迁移"
         if app.get("homepage"):
             target = app["homepage"].replace("|", "%7C")
             title = f"[{title}](<{target}>)"
