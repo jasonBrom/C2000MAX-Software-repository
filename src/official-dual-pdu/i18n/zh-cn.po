@@ -1,0 +1,5 @@
+msgid "AppcenterKey_luci-app-nradio-dual-pdu"
+msgstr "双 PDU 分流"
+
+msgid "AppcenterDes_luci-app-nradio-dual-pdu"
+msgstr "按设备、域名与 IP 分配两路蜂窝流量。"

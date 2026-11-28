@@ -1,0 +1,5 @@
+msgid "AppcenterKey_luci-app-nradio-dual-pdu"
+msgstr "Dual PDU Routing"
+
+msgid "AppcenterDes_luci-app-nradio-dual-pdu"
+msgstr "Route devices, domains and IP networks across two cellular sessions."

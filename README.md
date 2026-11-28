@@ -1,0 +1,26 @@
+# C2000MAX 软件仓库
+
+适用于鲲鹏 C2000MAX（HCMT7987-SNSD）原厂 **3.0.1.n0.c0**、OpenWrt 25.12、`aarch64_cortex-a53`。这里的 APK 供路由器后台安装。
+
+## 安装双 PDU 分流
+
+1. 下载[软件包管理器 1.4.0-r1](https://github.com/jasonBrom/C2000MAX-Software-repository/releases/download/apk-manager-1.4.0-r1/luci-app-nradio-apk-manager-1.4.0-r1.apk)，在路由器原厂「应用中心 → 手动安装／本地导入」上传。
+2. 打开「软件包管理」，首次进入时选择软件源并阅读风险提示。进入「软件商店 → 双 PDU 分流」，查看依赖预览后确认安装。
+3. 原厂预装 `ip-tiny` 时，预览将列出删除 `ip-tiny`、安装 `ip-full` 和双 PDU 分流。管理器内置这两个 APK，缺少在线索引也可完成这项安装。若其他已装软件明确依赖 `ip-tiny`，请按预览提示处理冲突。
+4. 安装后点「打开」配置第二路。通过此商店安装的分流插件可在同一卡片卸载。由原厂应用中心登记的旧安装，请通过卡片上的链接前往原厂应用中心卸载。卸载会移除分流配置，保留路由命令 `ip-full`。
+
+已具备 `ip-full` 的设备也可下载[独立双 PDU 分流 1.6.4-r4](https://github.com/jasonBrom/C2000MAX-Software-repository/releases/download/dual-pdu-1.6.4-r4/luci-app-nradio-dual-pdu-1.6.4-r4.apk)。[手动安装与验签](docs/dual-pdu-manual.txt)。
+
+## 目录和版本
+
+| 路径 | 用途 |
+| --- | --- |
+| [catalog/stable.json](catalog/stable.json) | 各插件当前稳定版、适配固件、下载地址和 SHA-256 |
+| [packages](packages) | 按固件、架构、插件、APK 版本保存不可覆盖的安装包及发布说明 |
+| [keys](keys) · [SHA256SUMS](SHA256SUMS) | 两个插件各自的验签公钥和文件校验值 |
+| [src](src) · [build-inputs](build-inputs) | 插件源码、签名索引和管理器内置依赖的构建输入 |
+| [tools](tools) | 生成目录、核对签名及构建管理器 |
+
+每个插件独立使用 `主版本.次版本.修订版本-r打包修订`。功能版本与 APK 打包修订分别递增。标签格式为 `插件ID-完整版本`，例如 `dual-pdu-1.6.4-r4`，与 GitHub Release 一一对应。历史下载地址保留原文件。商店随管理器发布经过验证的应用目录，新增条目后需发布新版管理器。
+
+维护流程和构建命令见[发布指南](docs/releases.md)。

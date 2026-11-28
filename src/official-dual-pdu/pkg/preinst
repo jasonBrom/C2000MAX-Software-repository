@@ -1,0 +1,14 @@
+#!/bin/sh
+set -eu
+r=${IPKG_INSTROOT:-}
+revision=@REVISION@
+target=@TARGET@
+grep -Fxq "DISTRIB_REVISION='$revision'" "$r/etc/openwrt_release" &&
+grep -Fxq "DISTRIB_TARGET='$target'" "$r/etc/openwrt_release" &&
+[ "$(cat "$r/tmp/sysinfo/board_name")" = HCMT7987-SNSD ] || { echo "仅适用于 C2000MAX 官方 $revision"; exit 1; }
+for p in usr/lib/nradio-pdu etc/nradio-pdu etc/init.d/nradio-pdu etc/rc.d/S98nradio-pdu etc/hotplug.d/iface/98-nradio-pdu usr/lib/lua/luci/controller/nradio_adv/nrdual.lua usr/lib/lua/luci/view/nrdual.htm www/luci-static/nradio-dual-pdu www/luci-static/nradio/images/icon/nradio-dual-pdu.png; do
+    [ ! -e "$r/$p" ] && [ ! -L "$r/$p" ] || { echo "路径已存在，请先正常卸载：/$p"; exit 1; }
+done
+for p in usr/lib/lua/luci/i18n/nrdual.zh-cn.lmo usr/lib/lua/luci/i18n/nrdual.en.lmo; do
+    [ ! -e "$r/$p" ] && [ ! -L "$r/$p" ] || exit 1
+done

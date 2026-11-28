@@ -1,0 +1,66 @@
+<%+header%>
+<link rel="stylesheet" href="/luci-static/nradio-dual-pdu/view.css?v=@DISPLAY_VERSION@">
+<div id="nrdual" class="dp-manager" data-base="<%=url('nradioadv','network','nrdual')%>" data-token="<%=token%>">
+<div class="nd-head">
+  <div class="nd-title"><img src="/luci-static/nradio/images/icon/nradio-dual-pdu.png" width="44" height="44" alt=""><h1>双会话分流</h1></div>
+  <div class="nd-head-actions"><button type="button" id="nd-probe" disabled>刷新外网 IP 与协商参数</button><button type="button" id="nd-eye" class="nd-eye" aria-label="隐藏地址后半段"></button></div>
+</div>
+<p id="nd-msg" role="status" aria-live="polite"></p>
+<div id="nd-cards" class="dp-grid"></div>
+<div id="nd-topology"></div>
+<section class="dp-card">
+  <div class="nd-section-head"><h3>优先保障</h3><label class="nd-switch"><input id="nd-priority" type="checkbox" disabled><span>启用优先保障</span></label></div>
+  <p class="dp-muted">勾选设备走 PDU 1，其余设备未命中规则时走 PDU 2。</p>
+  <div id="nd-priority-devices" class="nd-chips"></div>
+  <div class="dp-actions"><button type="button" id="nd-policy-save" class="nd-primary" disabled>保存优先保障</button><button type="button" id="nd-policy-undo" disabled>撤销修改</button><span id="nd-policy-dirty" class="dp-muted"></span></div>
+</section>
+<section class="dp-card">
+  <div class="nd-section-head"><h3>分流规则</h3><button type="button" id="nd-rule-add" class="nd-primary" disabled>＋ 新建规则</button></div>
+  <div class="nr-policy-status"><p class="dp-muted" id="nd-rule-state"></p><button type="button" class="nr-link" id="nd-hits" hidden>查看命中次数</button></div>
+  <div id="nd-rules"></div>
+  <div id="nd-rule-notice" role="status" class="dp-muted"></div>
+</section>
+<details class="dp-card dp-settings"><summary>第二路 APN 与开机连接</summary>
+  <div class="dp-form"><label for="nd-proto">协议</label><select id="nd-proto"><option value="KEEP">沿用模组配置</option><option value="IPV4V6">IPv4 + IPv6</option><option value="IP">仅 IPv4</option><option value="IPV6">仅 IPv6</option></select>
+  <label for="nd-apn">APN</label><input id="nd-apn" type="text" maxlength="100" placeholder="留空使用运营商默认 APN"></div>
+  <p class="dp-muted">启用第二路后，路由器开机会自动连接。关闭第二路后可编辑 APN。</p>
+  <button type="button" id="nd-apn-save" disabled>保存第二路 APN</button>
+</details>
+<section class="dp-card"><div class="nd-section-head"><h3>设备出口分配</h3><button type="button" id="nd-device-add" disabled>手动添加设备</button></div>
+  <div id="nd-devices"></div>
+  <div class="dp-actions"><button type="button" class="nd-primary" id="nd-device-save" disabled>保存设备分配</button><button type="button" id="nd-device-undo" disabled>撤销修改</button><span id="nd-device-dirty" class="dp-muted"></span></div>
+</section>
+<details class="dp-card dp-settings"><summary>DNS 与 IPv6 高级设置</summary>
+  <div class="dp-form">
+    <label for="nd-dns">路由器 DNS 上游</label><select id="nd-dns"><option value="auto">自动（拨号下发）</option><option value="ali">阿里 DNS</option><option value="tencent">腾讯 DNSPod</option><option value="dns114">114 DNS</option><option value="baidu">百度 DNS</option><option value="cloudflare">Cloudflare</option><option value="custom">自定义</option><option value="system" disabled>沿用系统配置</option></select>
+    <label id="nd-servers-label" for="nd-servers" hidden>DNS 地址</label><input id="nd-servers" hidden maxlength="512" placeholder="1 至 6 个 IP，以空格分隔">
+  </div>
+  <p class="dp-muted" id="nd-upstream"></p><button type="button" id="nd-dns-save" disabled>保存 DNS</button>
+  <hr><div class="dp-form"><label for="nd-fallback6">PDU 2 缺少 IPv6 时</label><select id="nd-fallback6"><option value="inherit">沿用官方版原策略</option><option value="allow">允许回退至主路</option><option value="block">禁止回退至主路</option></select></div>
+  <p class="dp-muted">第二路启用期间，禁止回退可防止分到 PDU 2 的公网 IPv6 流量占用主路。双栈应用仍可尝试 IPv4。</p><button type="button" id="nd-fallback-save" disabled>保存回退策略</button>
+  <hr><label class="nd-switch"><input id="nd-lan4" type="checkbox"><span>局域网 IPv4 兼容模式</span></label>
+  <p class="dp-muted">如果部分网页或 App 通过 IPv6 打不开，可开启此模式。整个局域网将使用 IPv4 上网，现有公网 IPv6 连接会中断。关闭可恢复原有 IPv6 设置。</p>
+  <button type="button" id="nd-lan4-save" disabled>保存兼容模式</button>
+</details>
+<div class="nd-footer">官方系统版 @DISPLAY_VERSION@ · By:inst.</div>
+<dialog id="nd-editor" aria-labelledby="nd-editor-title">
+  <form id="nd-form">
+    <div class="nd-section-head"><h3 id="nd-editor-title">新建分流规则</h3><button type="button" class="nd-icon" id="nd-close" aria-label="关闭">×</button></div>
+    <div id="nd-rule-fields">
+      <div class="nr-section-heading"><h4>匹配条件</h4><button type="button" id="nd-mode" class="nr-link">编辑表达式</button></div>
+      <div id="nd-builder"><div id="nd-conditions"></div><button type="button" id="nd-add-or" class="nr-link">＋ 或者</button></div>
+      <div id="nd-advanced" hidden><label for="nd-expr">自定义表达式</label><textarea id="nd-expr" rows="3" maxlength="1024" spellcheck="false" placeholder="domain suffix example.com AND port eq 443"></textarea></div>
+    </div>
+    <div id="nd-mac-fields" hidden><label for="nd-mac">设备 MAC</label><input type="text" id="nd-mac" maxlength="17" placeholder="00:11:22:33:44:55" autocomplete="off"></div>
+    <label for="nd-target" class="nr-target-label">匹配后，使用出口</label><select id="nd-target"><option value="1">PDU 1 · 主路</option><option value="2">PDU 2 · 第二路</option></select>
+    <details id="nd-presets"><summary>从模板填入条件</summary><div class="nd-chips"><button type="button" data-preset="douyin">抖音 RTMP 推流</button><button type="button" data-preset="cn">中国大陆 IP</button><button type="button" data-preset="cf">Cloudflare AS13335</button></div></details>
+    <p id="nd-error" role="alert"></p>
+    <div class="dp-actions nd-right"><button type="button" id="nd-editor-eye" class="nd-eye" aria-label="隐藏地址后半段"></button><button type="button" id="nd-cancel">取消</button><button class="nd-primary" id="nd-confirm" type="submit">保存规则</button></div>
+  </form>
+</dialog>
+</div>
+<script src="/luci-static/nradio-dual-pdu/topology.js?v=@DISPLAY_VERSION@"></script>
+<script src="/luci-static/nradio-dual-pdu/rule-editor.js?v=@DISPLAY_VERSION@"></script>
+<script src="/luci-static/nradio-dual-pdu/privacy.js?v=@DISPLAY_VERSION@"></script>
+<script src="/luci-static/nradio-dual-pdu/page.js?v=@DISPLAY_VERSION@"></script>
+<%+footer%>

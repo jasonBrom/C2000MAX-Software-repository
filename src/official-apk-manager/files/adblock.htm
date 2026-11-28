@@ -1,0 +1,44 @@
+<%+header%>
+<section id="adb-fast" data-url="<%=url('nradioadv','system','nradblock')%>" data-token="<%=token%>">
+  <h1>AdBlock Fast</h1>
+  <div id="adb-status" role="status">正在读取服务状态…</div>
+  <p id="adb-meta"></p>
+  <div class="adb-controls">
+    <button data-action="enable">启用</button><button data-action="disable">禁用</button>
+    <button data-action="start">启动</button><button data-action="stop">停止</button>
+    <button data-action="dl">更新规则</button>
+    <a href="<%=url('nradioadv','system','nradblock','rules')%>">管理过滤规则</a>
+  </div><p id="adb-note" role="status"></p>
+</section>
+<style>
+#adb-fast {max-width:800px;margin:18px auto;padding:18px;border:1px solid #6b868466;border-radius:14px}
+#adb-fast h1 {font-size:24px;margin:0 0 14px}#adb-meta,#adb-note{overflow-wrap:anywhere;margin:8px 0}
+#adb-fast .adb-controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:15px 0}
+#adb-fast button,#adb-fast a{font:inherit;cursor:pointer;padding:6px 12px;color:inherit;background:transparent;border:1px solid #77908e;border-radius:7px}
+#adb-fast button:disabled{opacity:.45;cursor:default}
+</style>
+<script>
+(()=>{
+ const root=document.getElementById('adb-fast'),status=document.getElementById('adb-status'),note=document.getElementById('adb-note'),meta=document.getElementById('adb-meta');
+ const buttons=[...root.querySelectorAll('button')]; let busy=false,seq=0;
+ const labels={statusStopped:'已停止',statusStarting:'正在启动',statusSuccess:'运行中',statusError:'服务报错',statusDownloading:'正在下载规则',statusProcessing:'正在处理规则'};
+ async function refresh(){
+   const n=++seq;
+   try {
+     const r=await fetch(root.dataset.url+'/status',{cache:'no-store'}); if(!r.ok)throw Error('HTTP '+r.status);
+     const d=await r.json();if(n!==seq)return;if(d.error)throw Error(d.error);
+     status.textContent=(d.enabled?'已启用':'未启用')+' · '+(labels[d.status]||d.status||(d.running?'运行中':'已停止'));
+     meta.textContent=[d.version,d.dns,(d.entries||0)+' 条过滤记录',d.message].filter(Boolean).join(' · ');
+     for(const b of buttons){const a=b.dataset.action;b.disabled=busy||({enable:d.enabled,disable:!d.enabled,start:!d.enabled||d.running,stop:!d.running,dl:!d.enabled})[a];}
+   }catch(e){if(n===seq){status.textContent=e.message;buttons.forEach(b=>b.disabled=true);}}
+ }
+ buttons.forEach(b=>{b.disabled=true;b.onclick=async()=>{
+   busy=true;seq++;buttons.forEach(x=>x.disabled=true);note.textContent='';
+   try {const r=await fetch(root.dataset.url+'/action',{method:'POST',body:new URLSearchParams({token:root.dataset.token,action:b.dataset.action})});if(!r.ok)throw Error('HTTP '+r.status);
+     const d=await r.json();if(!d.ok)throw Error(d.error||'操作失败');note.textContent='服务已接收操作。';
+   } catch(e){note.textContent=e.message;} finally{busy=false;refresh();}
+ };});
+ refresh();setInterval(()=>{if(!busy&&!document.hidden)refresh();},5000);
+})();
+</script>
+<%+footer%>

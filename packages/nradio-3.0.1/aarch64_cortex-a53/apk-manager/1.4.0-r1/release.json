@@ -1,0 +1,11 @@
+{
+  "package": "luci-app-nradio-apk-manager",
+  "title": "软件包管理",
+  "signingKey": "inst-apk-manager-public.pem",
+  "sha256": "28b4b6a934f31fad05c09640923074f2cfd7392a1e5d40cd5e0b55bd1fc6478d",
+  "changes": [
+    "软件商店新增双 PDU 分流，可离线安装、更新和卸载。",
+    "预览同一笔 ip-tiny 到 ip-full 的切换，安装前逐包验签。",
+    "保留 OpenClash、官方软件源、imm软件源和自定义源。"
+  ]
+}

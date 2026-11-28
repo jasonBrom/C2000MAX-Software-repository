@@ -1,0 +1,49 @@
+#!/bin/sh
+# Local imports register the application's group after the package hook exits.
+set -eu
+pkg=luci-app-nradio-dual-pdu
+r=/tmp/nradio-pdu
+umask 077
+mkdir -p "$r"
+delta=$(mktemp -d "$r/catalog.XXXXXX")
+trap 'rm -f "$delta/appcenter"; rmdir "$delta" 2>/dev/null || :' EXIT
+get() { uci -q -t "$delta" get "$1"; }
+owned() {
+    uci -q -X -t "$delta" show appcenter | sed -n "s/^\\(appcenter\\.[[:alnum:]_]*\\)=$1\$/\\1/p" |
+    while IFS= read -r section; do
+        [ "$(get "$section.$2" || :)" != "$pkg" ] || echo "$section"
+    done
+}
+n=0
+while [ "$n" -lt 45 ] && [ ! -e "$r/removing" ] && [ -x /usr/lib/nradio-pdu/catalog ]; do
+    g=$(owned package name); p=$(owned package_list pkg_name)
+    state=$(ubus -S call appcenter list 2>/dev/null | jsonfilter -e '@.parameter.status' || :)
+    # 25.12 can report a store fetch failure (13) after a successful local import.
+    # The registered local group and its child remain authoritative in that case.
+    if [ -n "$g" ] && [ -n "$p" ] && [ "$(get "$g.status" || :)" = 1 ] && { [ "$state" = 0 ] || [ "$state" = 13 ]; } &&
+       [ -z "$(uci -q changes appcenter)" ] && [ "$(get "$p.parent" || :)" = "$pkg" ]; then
+        # Local imports must retain the exact package identifier for removal.
+        # The app center reads the human-readable card name from LuCI i18n.
+        [ "$(printf '%s\n' "$g"|wc -l)" = 1 ] && [ "$(printf '%s\n' "$p"|wc -l)" = 1 ] || exit 1
+        if [ -x /usr/bin/apk ]; then
+            # An APK upgrade can also migrate the ip provider outside the store.
+            # Use the installed APK to update both entries of an existing store card.
+            info=$(apk --no-network --repositories-file /dev/null query --from installed --format json --fields version,file-size --match name -- "$pkg") || exit 1
+            if [ "$(printf '%s' "$info" | jsonfilter -e '@[0].version')" != '@APK_VERSION@' ]; then
+                n=$((n+1)); sleep 1; continue
+            fi
+            size=$(printf '%s' "$info" | jsonfilter -e '@[0]["file-size"]')
+            case "$size" in ''|0|*[!0-9]*) exit 1 ;; esac
+            uci -q -t "$delta" set "$g.version=@APK_VERSION@"
+            uci -q -t "$delta" set "$p.version=@APK_VERSION@"
+            uci -q -t "$delta" set "$g.size=$size"
+            uci -q -t "$delta" set "$p.size=$size"
+        fi
+        uci -q -t "$delta" set "$g.icon=nradio-dual-pdu.png"
+        uci -q -t "$delta" set "$g.des=按设备、域名与 IP 分配两路蜂窝流量。"
+        uci -q -t "$delta" commit appcenter
+        /etc/init.d/appcenter restart >/dev/null 2>&1
+        exit 0
+    fi
+    n=$((n+1)); sleep 1
+done

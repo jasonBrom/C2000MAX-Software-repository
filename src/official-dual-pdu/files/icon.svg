@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 96 96" role="img" aria-label="双 PDU 分流">
+  <defs>
+    <linearGradient id="background" x2=".85" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#254457"/><stop offset="1" stop-color="#111c33"/></linearGradient>
+    <linearGradient id="upper"><stop stop-color="#48cfbc"/><stop offset="1" stop-color="#94f1d9"/></linearGradient>
+    <linearGradient id="lower"><stop stop-color="#8385eb"/><stop offset="1" stop-color="#c2afff"/></linearGradient>
+  </defs>
+  <rect x="1.5" y="1.5" width="93" height="93" rx="22" fill="url(#background)" stroke="#456074" stroke-width="2"/>
+  <g fill="none" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+    <path stroke="url(#upper)" d="M18 44h13c11 0 15-17 27-17h17m-8-8 8 8-8 8"/>
+    <path stroke="url(#lower)" d="M18 55h13c11 0 15 16 27 16h17m-8-8 8 8-8 8"/>
+  </g>
+</svg>

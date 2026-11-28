@@ -1,0 +1,50 @@
+<%+header%>
+<link rel="stylesheet" href="/luci-static/nrpackages/style.css?v=130">
+<section id="nrpackages" data-url="<%=url('nradioadv','system','nrpackages')%>" data-root="<%=url()%>" data-token="<%=token%>">
+  <div class="pk-head">
+    <img src="/luci-static/nradio/images/icon/nrpackages.png" width="56" height="56" alt="">
+    <div class="pk-heading"><h1>软件包管理</h1><p id="pk-storage"></p></div>
+    <div class="pk-actions"><button id="pk-manage" type="button">管理软件源</button><button class="pk-primary" id="pk-update" type="button">刷新索引</button></div>
+  </div>
+  <div id="pk-task" class="pk-status" role="status" hidden><span class="pk-dot"></span><span id="pk-task-title"></span><button id="pk-details" class="pk-link" type="button">查看日志</button></div>
+  <p id="pk-notice" role="alert"></p>
+  <section class="pk-library" aria-label="软件包列表">
+    <div class="pk-toolbar">
+      <div id="pk-scope" role="group" aria-label="软件包范围"><button type="button" data-scope="store" aria-pressed="false">软件商店</button><button type="button" data-scope="repositories" aria-pressed="true">可用软件包</button><button type="button" data-scope="installed" aria-pressed="false">已安装</button></div>
+      <form id="pk-search"><input id="pk-query" type="search" maxlength="128" aria-label="搜索包名" placeholder="输入软件包名称"><button type="submit">搜索</button></form>
+    </div>
+    <div id="pk-result" aria-live="polite"></div>
+    <div class="pk-pager"><span id="pk-count"></span><div><button id="pk-prev" type="button" disabled>上一页</button><button id="pk-next" type="button" disabled>下一页</button></div></div>
+  </section>
+  <dialog id="pk-source" aria-labelledby="pk-source-title">
+    <h2 id="pk-source-title">选择默认软件源</h2><p class="pk-muted">所选软件源用于此插件的查询和安装。</p>
+    <fieldset id="pk-choices"><legend class="pk-sr">默认软件源</legend>
+      <label><input type="radio" name="pk-source" value="official"><span><b>原厂软件源</b><small>跟随设备当前的 OpenWrt 配置</small></span></label>
+      <label><input type="radio" name="pk-source" value="39"><span><b>imm软件源</b><small>ImmortalWrt 25.12 · mediatek/filogic</small></span></label>
+      <label><input type="radio" name="pk-source" value="custom"><span><b>自定义软件源</b><small>手动添加、编辑或移除索引地址</small></span></label>
+    </fieldset>
+    <details id="pk-addresses"><summary>查看源地址</summary><ul id="pk-feeds"></ul></details>
+    <div id="pk-editor" hidden><label for="pk-urls">索引地址 <small>每行一个</small></label>
+      <textarea id="pk-urls" rows="4" maxlength="4096" spellcheck="false" placeholder="https://example.org/packages/packages.adb"></textarea>
+      <small>支持使用设备已信任签名的 HTTP / HTTPS 软件源。</small></div>
+    <p id="pk-source-error" class="pk-error" role="alert"></p>
+    <button id="pk-source-log" class="pk-link" type="button" hidden>查看失败日志</button>
+    <div class="pk-foot"><button id="pk-source-cancel" type="button">取消</button><button id="pk-choose" type="button" class="pk-primary">下一步</button></div>
+  </dialog>
+  <dialog id="pk-risk" aria-labelledby="pk-risk-title">
+    <div class="pk-warning" aria-hidden="true">!</div><h2 id="pk-risk-title">安装软件包的风险</h2><p id="pk-risk-source" class="pk-muted"></p>
+    <p><b>内核模块必须匹配当前内核 ABI。</b> 即使同为 25.12，其他固件的 <code>kmod-*</code> 也可能与本机不兼容，导致网络驱动失效、设备掉线或无法启动。</p>
+    <p>切换源后请先核对版本和依赖，再安装软件包。系统组件出错时，可能需要通过恢复模式重新刷机。</p>
+    <div class="pk-foot"><button id="pk-risk-back" type="button" disabled>返回</button><button id="pk-accept" type="button" class="pk-primary" disabled>请阅读 7 秒</button></div>
+  </dialog>
+  <dialog id="pk-confirm" aria-labelledby="pk-action"><h2 id="pk-action"></h2><p class="pk-muted">本次操作将执行以下变更。</p><pre id="pk-plan"></pre><div class="pk-foot"><button id="pk-cancel" type="button">取消</button><button class="pk-primary" id="pk-run" type="button">确认执行</button></div></dialog>
+  <dialog id="pk-history" aria-labelledby="pk-log-title"><h2 id="pk-log-title">任务日志</h2><pre id="pk-log"></pre><div class="pk-foot"><button id="pk-close-log" type="button">关闭</button></div></dialog>
+  <dialog id="pk-failure" aria-labelledby="pk-failure-title" aria-describedby="pk-failure-pkg pk-failure-summary">
+    <h2 id="pk-failure-title"></h2><p id="pk-failure-pkg" class="pk-muted"></p>
+    <p id="pk-failure-summary"></p>
+    <details id="pk-failure-details"><summary>错误详情</summary><pre id="pk-failure-log"></pre></details>
+    <div class="pk-foot"><button id="pk-failure-close" type="button" class="pk-primary" autofocus>关闭</button></div>
+  </dialog>
+</section>
+<script src="/luci-static/nrpackages/page.js?v=140"></script>
+<%+footer%>

@@ -1,0 +1,24 @@
+#!/bin/sh
+# fw3 runs this include after rebuilding FORWARD, even with PDU 2 disabled.
+set -eu
+mkdir -p /tmp/nradio-pdu
+exec 7>/tmp/nradio-pdu/lan-filter.lock
+flock -w 8 7
+chain=NRDUAL_LAN4
+set -- -m comment --comment nrdual-lan4 -j "$chain"
+if [ "$(uci -q get dhcp.nrdual_lan4.enabled || :)" = 1 ]; then
+    ip6tables-restore -w 4 --noflush <<EOF
+*filter
+:$chain - [0:0]
+-F $chain
+-A $chain -i br-lan ! -o br-lan -p tcp -j REJECT --reject-with tcp-reset
+-A $chain -i br-lan ! -o br-lan -j REJECT --reject-with icmp6-no-route
+-A $chain ! -i br-lan -o br-lan -j DROP
+COMMIT
+EOF
+    ip6tables -w 3 -C FORWARD "$@" 2>/dev/null || ip6tables -w 3 -I FORWARD 1 "$@"
+elif ip6tables -w 3 -S "$chain" >/dev/null 2>&1; then
+    while ip6tables -w 3 -C FORWARD "$@" 2>/dev/null; do ip6tables -w 3 -D FORWARD "$@"; done
+    ip6tables -w 3 -F "$chain"
+    ip6tables -w 3 -X "$chain"
+fi

@@ -1,0 +1,35 @@
+#!/bin/sh
+# The vendor creates the card after the package install hook has returned.
+set -eu
+pkg=@PACKAGE@
+state=/tmp/@STATE@
+umask 077
+mkdir -p "$state"
+delta=$(mktemp -d "$state/catalog.XXXXXX")
+trap 'rm -f "$delta/appcenter"; rmdir "$delta" 2>/dev/null || :' EXIT
+sections() {
+    uci -q -X -t "$delta" show appcenter | sed -n "s/^\(appcenter\.[[:alnum:]_]*\)\.$1='$pkg'$/\1/p"
+}
+get() { uci -q -t "$delta" get "$1" || :; }
+for attempt in $(seq 1 45); do
+    [ -f /usr/libexec/@LIBDIR@/catalog ] || exit 0
+    child=$(sections pkg_name)
+    if [ -n "$child" ] && [ "$(get "$child.parent")" = "$pkg" ]; then
+        for group in $(sections name); do
+            [ "$(get "$group")" = package ] && [ "$(get "$group.status")" = 1 ] &&
+                [ "$(get "$group.version")" = '@APK_VERSION@' ] || continue
+            status=$(ubus -S call appcenter list 2>/dev/null | jsonfilter -e '@.parameter.status' || :)
+            case "$status" in 0|13) ;; *) continue ;; esac
+            [ -z "$(uci -q changes appcenter)" ] || continue
+            set_field() { uci -q -t "$delta" set "$1=$2"; }
+            set_field "$child.version" '@APK_VERSION@'
+            set_field "$child.size" "$(get "$group.size")"
+            set_field "$group.icon" '@ICON@'
+            set_field "$group.des" '@DESCRIPTION@'
+            uci -q -t "$delta" commit appcenter
+            /etc/init.d/appcenter restart >/dev/null 2>&1
+            exit 0
+        done
+    fi
+    sleep 1
+done

@@ -1,0 +1,1 @@
+[ ! -s /tmp/nradio-pdu/interfaces ] || /usr/lib/nradio-pdu/firewall apply

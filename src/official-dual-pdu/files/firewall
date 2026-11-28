@@ -1,0 +1,73 @@
+#!/bin/sh
+# Invoked by fw3 on reload, or by the controller with its own configuration lock.
+set -eu
+R=/tmp/nradio-pdu
+C=/etc/nradio-pdu
+N=/usr/lib/nradio-pdu/npdu
+[ -f "$R/interfaces" ] || exit 0
+read -r primary second < "$R/interfaces"
+exec 8>"$R/firewall.lock"
+flock -w 12 8 || exit 1
+policy=$C/policy
+[ -f "$policy" ] || policy=/usr/lib/nradio-pdu/default.rules
+for fam in 4 6; do
+    xt=iptables
+    [ "$fam" = 4 ] || xt=ip6tables
+    # Only recently rerouted LAN TCP sockets enter this set. A stray ACK on
+    # the expired NAT mapping gets a reset; a fresh SYN uses the new policy.
+    stale=npdu_reconnect$fam
+    owner="$R/$stale.owned"
+    reconnect_rule() {
+        "$xt" -w 3 "$1" FORWARD -i br-lan -p tcp --tcp-flags SYN,RST NONE \
+            -m conntrack --ctstate INVALID,NEW -m set --match-set "$stale" src,src,dst \
+            -m comment --comment npdu-reconnect -j REJECT --reject-with tcp-reset
+    }
+    if [ "$1" = clear ]; then
+        if [ -f "$owner" ]; then
+            while reconnect_rule -C 2>/dev/null; do reconnect_rule -D; done
+            if ipset list "$stale" -terse >/dev/null 2>&1; then ipset destroy "$stale"; fi
+            rm -f "$owner"
+        fi
+    else
+        sf=inet; [ "$fam" = 4 ] || sf=inet6
+        if [ ! -f "$owner" ]; then
+            if ipset list "$stale" -terse >/dev/null 2>&1; then echo "Address set already in use: $stale" >&2; exit 1; fi
+            touch "$owner"
+        fi
+        ipset -exist create "$stale" hash:ip,port,ip family "$sf" timeout 90 maxelem 65536
+        reconnect_rule -C 2>/dev/null || reconnect_rule -I
+    fi
+    [ "$1" != reconnect ] || continue
+    "$xt" -t mangle -S > "$R/mangle$fam.current"
+    awk '$1=="-N" && $2 ~ /^NPDU_X[0-9]+_[0-9]+$/ { print $2 }' "$R/mangle$fam.current" > "$R/mangle$fam.helpers"
+    if [ "$1" = clear ]; then
+        while "$xt" -w 3 -t mangle -C PREROUTING -i br-lan -j NPDU_POLICY 2>/dev/null; do
+            "$xt" -w 3 -t mangle -D PREROUTING -i br-lan -j NPDU_POLICY
+        done
+        for chain in NPDU_POLICY NPDU_PICK NPDU_ONE NPDU_TWO; do
+            if "$xt" -t mangle -S "$chain" >/dev/null 2>&1; then "$xt" -w 3 -t mangle -F "$chain"; fi
+        done
+        if [ -s "$R/mangle$fam.helpers" ]; then
+            { echo '*mangle'; sed 's/^/-F /' "$R/mangle$fam.helpers"; sed 's/^/-X /' "$R/mangle$fam.helpers"; echo COMMIT; } > "$R/mangle$fam.clear"
+            "$xt-restore" -w 4 --noflush < "$R/mangle$fam.clear"
+        fi
+        for chain in NPDU_POLICY NPDU_PICK NPDU_ONE NPDU_TWO; do
+            if "$xt" -t mangle -S "$chain" >/dev/null 2>&1; then "$xt" -w 3 -t mangle -X "$chain"; fi
+        done
+        while "$xt" -t nat -C POSTROUTING -o "$second" -m comment --comment npdu-egress -j MASQUERADE 2>/dev/null; do
+            "$xt" -w 3 -t nat -D POSTROUTING -o "$second" -m comment --comment npdu-egress -j MASQUERADE
+        done
+    else
+        "$N" "v$fam" "$policy" > "$R/mangle$fam"
+        awk 'FILENAME==ARGV[1] { old[++n]=$1; next } { print } $0=="-F NPDU_TWO" {
+            for(i=1;i<=n;i++) print "-F",old[i]; for(i=1;i<=n;i++) print "-X",old[i]
+        }' "$R/mangle$fam.helpers" "$R/mangle$fam" > "$R/mangle$fam.apply"
+        "$xt-restore" -w 4 --noflush < "$R/mangle$fam.apply"
+        "$xt" -t mangle -C PREROUTING -i br-lan -j NPDU_POLICY 2>/dev/null ||
+            "$xt" -w 3 -t mangle -A PREROUTING -i br-lan -j NPDU_POLICY
+        if [ "$fam" = 6 ]; then
+            "$xt" -t nat -C POSTROUTING -o "$second" -m comment --comment npdu-egress -j MASQUERADE 2>/dev/null ||
+                "$xt" -w 3 -t nat -A POSTROUTING -o "$second" -m comment --comment npdu-egress -j MASQUERADE
+        fi
+    fi
+done

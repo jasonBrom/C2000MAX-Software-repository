@@ -1,0 +1,5 @@
+#!/bin/sh
+set -eu
+grep -Fxq "DISTRIB_REVISION='3.0.1.n0.c0'" /etc/openwrt_release &&
+test "$(cat /tmp/sysinfo/board_name)" = HCMT7987-SNSD &&
+test -x /usr/bin/apk || { echo '适用于 C2000MAX 鲲鹏官方 3.0.1'; exit 1; }

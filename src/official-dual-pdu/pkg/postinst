@@ -1,0 +1,10 @@
+#!/bin/sh
+if [ -z "${IPKG_INSTROOT:-}" ]; then
+    # Stock LuCI reuses this controller's compiled bytecode across package upgrades.
+    rm -f /tmp/luci-indexcache /tmp/luci-modulecache/6C7563692E636F6E74726F6C6C65722E6E726164696F5F6164762E6E726475616C
+    /usr/lib/nradio-pdu/catalog </dev/null >/dev/null 2>&1 &
+    if [ -f /tmp/nradio-pdu/interfaces ]; then
+        /usr/lib/nradio-pdu/control refresh-connections || logger -t nradio-pdu 'Could not refresh policy for active connections'
+    fi
+fi
+exit 0

@@ -1,0 +1,56 @@
+C2000MAX 官方 3.0.1 双 PDU 分流插件　1.6.4-r4
+
+适用鲲鹏官方 3.0.1.n0.c0，OpenWrt 25.12-SNAPSHOT，板型 HCMT7987-SNSD，MT5700 模组。安装包架构为 aarch64_cortex-a53。
+
+安装
+此版依赖 ip-full。已使用 ip-full 的设备可登录「应用中心 → 本地导入」，上传 luci-app-nradio-dual-pdu-1.6.4-r4.apk。插件入口位于「已安装 → 双 PDU 分流」。
+
+原厂预装 ip-tiny 的设备需要一次迁移。将新 APK 与公钥复制到路由器上的同一目录，在该目录用 root 运行以下命令。示例使用软件包管理插件的 39 源。使用原厂源时，将下方 set 命令改为 set --，并将复制源公钥的路径改为 /etc/apk/keys/*.pem。软件源须提供本机架构的 ip-full 及依赖。
+
+keys=$(mktemp -d /tmp/dual-pdu-keys.XXXXXX)
+cp /usr/share/nradio-apk/keys39/*.pem ./inst-dual-pdu-public.pem "$keys/"
+set -- --repositories-file /usr/share/nradio-apk/39.list
+pkg=./luci-app-nradio-dual-pdu-1.6.4-r4.apk
+apk --keys-dir "$keys" verify "$pkg"
+apk --keys-dir "$keys" "$@" update
+
+若已安装旧版双播插件，预演后将三项变更放在同一笔事务中，保留当前双播配置。
+
+apk --keys-dir "$keys" "$@" --simulate add '!ip-tiny' ip-full "$pkg"
+apk --keys-dir "$keys" "$@" add '!ip-tiny' ip-full "$pkg"
+
+若是首次安装，先执行以下两行，再从原厂应用中心本地导入新 APK，建立应用卡片。
+
+apk --keys-dir "$keys" "$@" --simulate add '!ip-tiny' ip-full
+apk --keys-dir "$keys" "$@" add '!ip-tiny' ip-full
+
+仅在所选事务成功且 readlink /sbin/ip 显示 /usr/libexec/ip-full 后，移除临时的排斥条件。此时预演应只返回 OK，不列出软件包变更。
+
+apk --keys-dir "$keys" "$@" --simulate del ip-tiny
+apk --keys-dir "$keys" "$@" del ip-tiny
+rm -f "$keys"/*.pem
+rmdir "$keys"
+
+新安装时第二路关闭。首次启用时如果模组只枚举了一个 CDC-NCM 网口，插件会请求确认，之后可能重启模组并短暂中断蜂窝连接。
+如果准备从仍装有旧插件的官方 2.3.9 迁移，请先备份已有的 /etc/nradio-pdu/policy 和 /etc/nradio-pdu/apn。原系统卸载后，在新系统导入 APK；保持第二路关闭，恢复所需策略和 APN 即可。
+
+验签
+包内含 inst 双 PDU 插件专用的 ECDSA P-256 开发者签名。随包公钥文件是 inst-dual-pdu-public.pem，其文件 SHA-256 为
+1991d6b21629b3877d1488bc92832bf5937f1d7f786d6301f10c76e0c3c1579d
+APK 与公钥的完整文件校验值见 SHA256SUMS。独立验签时把 APK 和公钥放在当前目录，使用 apk-tools 3 执行以下命令。指定此公钥目录仅对本次校验生效。
+
+mkdir -p ./dual-pdu-verify-keys
+cp ./inst-dual-pdu-public.pem ./dual-pdu-verify-keys/
+apk --keys-dir "$PWD/dual-pdu-verify-keys" verify ./luci-app-nradio-dual-pdu-1.6.4-r4.apk
+
+1.6.3-r1 实机验证
+原位升级后，已保存的「域名包含 ip.cn → PDU 2」规则自动查询 DNS 并填充地址集。有线电脑访问 my.ip.cn，返回的公网 IPv4 与第二路独立查询结果一致。连接跟踪也记录了第二路的 NAT 地址。升级前后的策略文件校验值相同。
+
+1.6.2-r1 实机验证
+在官方 3.0.1 设备上从 1.6.1-r1 原位升级，/sbin/ip 指向 /usr/libexec/ip-full（6.18.0-r2）。双播页面显示 eth3、eth4 在线，各自绑定接口通过 IPv4 和 IPv6 发出 HTTPS 请求，四次均返回 HTTP 200。升级前后的双播策略、策略路由、默认路由和防火墙规则一致。OpenClash 0.48.002 的安装预览通过，共 22 个待安装包。
+
+历史版本验证
+在无外网的 ARM64 虚拟机中使用官方 3.0.1 根文件系统、apk 和 appcenter。指定上述公钥后验签返回 OK，系统默认钥匙串单独校验返回 UNTRUSTED。仅靠预装包即可离线安装。原厂应用中心本地导入返回成功，登记版本 1.5.2-r1、LuCI 入口、图标和描述，随后通过应用中心卸载成功。四个 ARM64 原生程序的动态库均由原厂系统满足。
+IPv4/IPv6 策略编译、dnsmasq 规则语法、实例目录选择、10 份地址集和既有规则测试通过；独立网络命名空间验证了 IPv6 地址或路由消失、禁止回退、允许回退及恢复。2026-11-27 已在官方 3.0.1 真机通过应用中心从 1.5.1-r1 原位升级。浏览器分别以 1360 和 390 像素宽度验证两张 PDU 卡片、流量拓扑和规则编辑器，状态接口返回两个会话条目。随后在同一台官方 3.0.1 真机升级到 1.5.3-r1。启用第二路时复用了已有五段防火墙配置；在路由器上分别绑定 eth3、eth4 的 IPv4 和 IPv6 源地址，四次公网 HTTPS 请求均返回 200，LuCI 显示两路在线。启用前后防火墙配置文件 SHA-256 相同。本次未测 HNAT 命中率或终端规则分流吞吐。
+
+1.6.0-r2 多出口显示已在同一台官方 3.0.1 真机验签并通过应用中心升级。点击刷新后，PDU 1 显示两个不同的公网 IPv4，PDU 2 显示一个，两路各显示一个 IPv6。以 1360 和 390 像素宽度逐项核对了卡片地址、来源、换行与隐私遮挡。升级前后分流策略和防火墙配置的 SHA-256 一致。

@@ -1,0 +1,24 @@
+#!/bin/sh
+net=$(uci -q get network.globals.default_cellular || echo cpe)
+invalidate_public_ips() {
+    local token="/tmp/nradio-pdu/session-$1-$2"
+    [ -d /tmp/nradio-pdu ] || return 0
+    cat /proc/sys/kernel/random/uuid > "$token.$$" && mv "$token.$$" "$token"
+}
+case "$INTERFACE:$ACTION" in
+    "$net":ifdown) invalidate_public_ips 1 4; invalidate_public_ips 1 6 ;;
+    npdu4:ifdown) invalidate_public_ips 2 4 ;;
+    npdu6:ifdown) invalidate_public_ips 2 6 ;;
+esac
+case "$INTERFACE:$ACTION" in
+    npdu6:ifup|npdu6:ifupdate|npdu6:ifdown)
+        [ ! -f /tmp/nradio-pdu/interfaces ] || /usr/lib/nradio-pdu/control refresh6 </dev/null >/dev/null 2>&1 &
+        ;;
+esac
+wanted() {
+    [ -f /etc/nradio-pdu/enabled ] ||
+        { [ "$INTERFACE:$ACTION" = "$net:ifup" ] && [ -f /etc/nradio-pdu/usb-init/resume ]; }
+}
+case "$INTERFACE:$ACTION" in "$net":ifup|npdu4:ifdown|npdu6:ifdown) : ;; *) exit 0 ;; esac
+wanted || exit 0
+( sleep 1; wanted && /usr/lib/nradio-pdu/control boot ) </dev/null >/dev/null 2>&1 &

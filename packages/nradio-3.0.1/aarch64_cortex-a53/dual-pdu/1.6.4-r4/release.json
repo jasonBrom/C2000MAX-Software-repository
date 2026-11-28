@@ -1,0 +1,10 @@
+{
+  "package": "luci-app-nradio-dual-pdu",
+  "title": "双 PDU 分流",
+  "signingKey": "inst-dual-pdu-public.pem",
+  "sha256": "5ee63baa2954ddacce9217d6c15aa24cca9199690545ae4c6ee3fb852beade16",
+  "changes": [
+    "按规则分配两路蜂窝连接，切换出口时更新已有连接。",
+    "原厂 ip-tiny 设备可通过软件包管理器 1.4.0-r1 完成依赖迁移。"
+  ]
+}

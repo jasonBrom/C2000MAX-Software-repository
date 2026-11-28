@@ -1,0 +1,207 @@
+#!/bin/sh
+# The controller passes only literal package names. Check again at the CLI boundary.
+set -eu
+export LC_ALL=C
+umask 077
+state=/tmp/nradio-apk-manager
+config=/etc/nradio-apk-manager
+apk=/usr/libexec/nradio-apk/apk
+mkdir -p "$state"
+mode=${1:-}
+op=${2:-}
+pkg=${3:-}
+lock() {
+    exec 9>"$state/lock"
+    flock -n 9 || { echo '另一个软件包任务正在执行。'; exit 1; }
+}
+uptime_centiseconds() { awk -F'[. ]' '{printf "%.0f\n", $1 * 100 + $2}' /proc/uptime; }
+if [ "$mode" = propose ]; then
+    lock
+    ticket=$(cat /proc/sys/kernel/random/uuid)
+    {
+        printf '# %s\n# %s %s\n' "$op" "$ticket" "$(uptime_centiseconds)"
+        case "$op" in
+            official) ;;
+            39) cat /usr/share/nradio-apk/39.list ;;
+            custom) [ -n "$pkg" ] || exit 2; printf '%s\n' "$pkg" ;;
+            *) exit 2 ;;
+        esac
+    } > "$state/proposal.new"
+    mv "$state/proposal.new" "$state/proposal"
+    echo "$ticket"; exit 0
+fi
+activate() {
+    if ! NR_APK_PROFILE="$state/proposal" /usr/libexec/nradio-apk/refresh; then
+        case "$(head -1 "$state/proposal")" in '# official'|'# 39') ;; *) return 1 ;; esac
+        [ ! -s "$config/profile" ] || return 1
+        touch "$state/index-pending"
+        echo '已保存首次选用的软件源。内置应用可离线安装，联网后可点击刷新索引。'
+    fi
+    mkdir -p "$config" || return 1
+    if [ -f "$config/profile" ] && [ "$(head -1 "$config/profile")" = '# custom' ]; then
+        cp "$config/profile" "$config/custom.new" && mv "$config/custom.new" "$config/custom.list" || return 1
+    fi
+    sed '2d' "$state/proposal" > "$config/profile.new" && mv "$config/profile.new" "$config/profile"
+}
+case "$op" in
+    configure) [ "$mode" = start ] || exit 2 ;;
+    update) [ -z "$pkg" ] || exit 2 ;;
+    add|upgrade|del|store-add|store-del)
+        case "$pkg" in ''|[!A-Za-z0-9]*|*[!A-Za-z0-9+_.-]*) exit 2 ;; esac
+        [ "${#pkg}" -le 128 ] || exit 2 ;;
+    *) exit 2 ;;
+esac
+if [ "$op" != configure ] && [ ! -s "$config/profile" ]; then
+    echo '请先选择软件源并阅读风险声明。'; exit 1
+fi
+store=/usr/share/nradio-apk/store
+storemeta=/usr/libexec/nradio-apk/store-package
+case "$op" in
+    store-add|store-del) pin=$("$storemeta" "$pkg" pin) || { echo '此应用尚未上架。'; exit 2; } ;;
+esac
+offline_apk() {
+    /usr/bin/apk --no-network --repositories-file /dev/null --keys-dir "$store/bundled/keys" \
+        --repository "$store/bundled/packages.adb" --progress=no "$@"
+}
+bundled_install() (
+    # ip-full remains an explicit world entry after removing this app, so /sbin/ip remains usable.
+    # Verify every archive before apk can remove the current ip provider.
+    offline_apk verify "$store/bundled/packages.adb" "$store/bundled/"*.apk >/dev/null || exit 1
+    migrate=0
+    if /usr/bin/apk --no-network --repositories-file /dev/null info --installed ip-tiny >/dev/null 2>&1; then
+        migrate=1
+        offline_apk "$@" add -- '!ip-tiny' ip-full "$pin" || exit $?
+    else
+        offline_apk "$@" add -- ip-full "$pin" || exit $?
+    fi
+    if [ "$migrate" = 1 ] && [ "${1:-}" != --simulate ] && grep -Fxq '!ip-tiny' /etc/apk/world; then
+        offline_apk del -- ip-tiny
+    fi
+)
+store_install() (
+    if "$storemeta" "$pkg" bundled; then bundled_install "$@"; exit $?; fi
+    if [ "${1:-}" = --simulate ]; then
+        NR_STORE_DIR="$store" "$apk" --timeout 20 --progress=no --simulate add -- "$pin"
+        exit $?
+    fi
+    meta=$("$storemeta" "$pkg" download) || exit 1
+    url=$(printf '%s\n' "$meta" | sed -n '1p')
+    file=$(printf '%s\n' "$meta" | sed -n '2p')
+    sum=$(printf '%s\n' "$meta" | sed -n '3p')
+    asset=$(printf '%s\n' "$meta" | sed -n '4p')
+    dest=$(mktemp -d /tmp/nradio-store.XXXXXX) || exit 1
+    cache=/usr/share/nradio-apk/store-cache
+    trap 'rm -f "$dest/$file" "$dest/packages.adb"; rmdir "$dest"' EXIT
+    cp "$store/packages.adb" "$dest/" || exit 1
+    downloaded=0
+    fetch_release(){ curl -fLsS --proto '=https' --proto-redir '=https' --connect-timeout 8 --max-time 120 -o "$dest/$file" "$@"; }
+    if [ -f "$cache/$file" ] && printf '%s  %s\n' "$sum" "$cache/$file" | sha256sum -c - >/dev/null 2>&1; then
+        echo '使用已校验的本机安装包。'
+        cp "$cache/$file" "$dest/$file" || exit 1
+    else
+        echo '正在下载并校验作者发布的 APK…'
+        if ! fetch_release "$url"; then
+            [ -n "$asset" ] && fetch_release -H 'Accept: application/octet-stream' "$asset" || exit 1
+        fi
+        downloaded=1
+    fi
+    printf '%s  %s\n' "$sum" "$dest/$file" | sha256sum -c - || exit 1
+    NR_STORE_DIR="$dest" "$apk" --timeout 20 --progress=no add -- "$pin" || exit $?
+    if [ "$downloaded" = 1 ]; then
+        needed=$(du -k "$dest/$file" | awk '{print $1}')
+        free=$(df -Pk /usr/share/nradio-apk | awk 'END{print $4}')
+        if [ "${free:-0}" -gt $((needed+4096)) ] && mkdir -p "$cache"; then
+            cp "$dest/$file" "$cache/$file.part" && mv "$cache/$file.part" "$cache/$file" || rm -f "$cache/$file.part"
+        fi
+    fi
+)
+invoke() {
+    case "$op" in
+        store-add) store_install "$@" ;;
+        store-del)
+            if "$storemeta" "$pkg" bundled; then offline_apk "$@" del -- "$pkg"
+            else "$apk" --timeout 20 --progress=no "$@" del -- "$pkg"; fi ;;
+        add) "$apk" --timeout 20 --progress=no "$@" add -- "$pkg" ;;
+        upgrade) "$apk" --timeout 20 --progress=no "$@" add --upgrade -- "$pkg" ;;
+        del) "$apk" --timeout 20 --progress=no "$@" del -- "$pkg" ;;
+    esac
+}
+plan() {
+    invoke --simulate > "$1" 2>&1 || { cat "$1"; return 1; }
+    if [ "$op" = store-add ] && "$storemeta" "$pkg" bundled && awk '
+        /^\( *[0-9]+\/ *[0-9]+\) / {
+            if ($2=="Downgrading" || (($2=="Purging" || $2=="Removing") && $3!="ip-tiny")) bad=1
+        } END {exit !bad}' "$1"; then
+        cat "$1"; echo '当前安装方案会降级或移除其他软件包，请先检查依赖。'; return 1
+    fi
+    if grep -Eq '^\([ ]*[0-9]+/[ ]*[0-9]+\) [A-Za-z]+ kernel([[:space:]]|$)' "$1"; then
+        cat "$1"
+        echo '这项操作会更换或移除原厂内核。请使用与设备内核 ABI 匹配的软件包。'
+        return 1
+    fi
+    # APK simulation resolves dependencies without checking conflicting archive paths.
+    # These upstream split packages own the stock LuCI dispatcher and CGI support files.
+    if awk '
+        /^\( *[0-9]+\/ *[0-9]+\) / {
+            sub(/^\( *[0-9]+\/ *[0-9]+\) /, "")
+            if ($1 == "Purging" || $1 == "Removing") next
+            version=$NF
+            sub(/^\(/, "", version)
+            sub(/\)$/, "", version)
+            if ($2 == "luci-lua-runtime" || $2 == "luci-lib-base" ||
+                ($2 == "luci-compat" && version != "26.323.35969~aed35fe-r2")) bad=1
+        }
+        END { exit !bad }
+    ' "$1"; then
+        cat "$1"
+        echo '上游 LuCI 运行库与原厂后台存在文件冲突，会导致 HTTP 502。请使用原厂软件源或 imm软件源中的原厂适配版 luci-compat。'
+        return 1
+    fi
+}
+preview_hash() {
+    { printf '%s\n' "$op" "$pkg"; cat "$config/profile" "$1"; } | sha256sum | cut -d' ' -f1
+}
+case "$mode" in
+    preview)
+        [ "$op" != update ] || exit 2
+        tmp=$(mktemp "$state/preview.XXXXXX")
+        trap 'rm -f "$tmp"' EXIT
+        plan "$tmp" || exit 1
+        preview_hash "$tmp"; cat "$tmp"
+        case "$op" in del|store-del) "$storemeta" "$pkg" remove-notice || : ;; esac ;;
+    start)
+        digest=${4:-}
+        lock
+        if [ "$op" = configure ]; then
+            read -r marker token began <<EOF
+$(sed -n '2p' "$state/proposal" 2>/dev/null || :)
+EOF
+            [ "$marker" = '#' ] && [ -n "$pkg" ] && [ "$token" = "$pkg" ] || { echo '软件源选择已过期，请重新选择。'; exit 1; }
+            [ $(( $(uptime_centiseconds) - began )) -ge 700 ] || { echo '请阅读风险声明满 7 秒后再确认。'; exit 1; }
+        elif [ "$op" != update ]; then
+            case "$digest" in ''|*[!0-9a-f]*) exit 2 ;; esac
+            [ "${#digest}" -eq 64 ] || exit 2
+        fi
+        id=$(cat /proc/sys/kernel/random/uuid)
+        rm -f "$state/code" "$state/index-pending"; : > "$state/log"
+        printf '%s\n' "$op" > "$state/operation"
+        printf '%s\n' "$id" > "$state/id.new"; mv "$state/id.new" "$state/id"
+        (
+            rc=0
+            if [ "$op" = configure ]; then
+                activate || rc=$?
+                rm -f "$state/proposal"
+            elif [ "$op" = update ]; then
+                /usr/libexec/nradio-apk/refresh || rc=$?
+            elif ! plan "$state/plan"; then rc=1
+            elif [ "$(preview_hash "$state/plan")" != "$digest" ]; then
+                echo '依赖或安装状态已变化，请重新预览。'; rc=1
+            # Keep the transaction lock in this worker. An APK post-install hook
+            # may start a background service which must not inherit our lock.
+            else (exec 9>&-; invoke) || rc=$?
+            fi
+            printf '%s\n' "$rc" > "$state/code.new"; mv "$state/code.new" "$state/code"
+        ) </dev/null > "$state/log" 2>&1 &
+        printf '%s\n' "$id" ;;
+    *) exit 2 ;;
+esac

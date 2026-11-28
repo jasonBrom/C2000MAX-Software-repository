@@ -1,0 +1,17 @@
+<script>
+try {
+    if (localStorage.getItem('oc_guide_autostart') === null)
+        localStorage.setItem('oc_guide_autostart', '0');
+} catch (_) {}
+</script>
+<nav class="nr-clash-nav" aria-label="OpenClash">
+<% for _,tab in ipairs(tabs) do %>
+<a href="<%=url('admin','services','openclash',tab.key)%>"<% if tab.key==active then %> aria-current="page"<% end %>><%=pcdata(translate(tab.title))%></a>
+<% end %>
+</nav>
+<style>
+.nr-clash-nav{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:8px 0 16px;padding:4px 0;border-bottom:1px solid #88959b55}
+.nr-clash-nav a{display:block;padding:8px 12px;color:inherit;text-decoration:none;border-radius:5px;line-height:1.4}
+.nr-clash-nav a:hover,.nr-clash-nav a:focus-visible{background:#82929424}
+.nr-clash-nav a[aria-current=page]{background:#207665;color:white;font-weight:600}
+</style>

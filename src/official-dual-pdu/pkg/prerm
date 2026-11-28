@@ -1,0 +1,13 @@
+#!/bin/sh
+set -eu
+[ -z "${IPKG_INSTROOT:-}" ] || exit 0
+L=/usr/lib/nradio-pdu
+umask 077
+mkdir -p /tmp/nradio-pdu
+touch /tmp/nradio-pdu/removing
+trap 'rm -f /tmp/nradio-pdu/removing' EXIT
+"$L/control" disable
+"$L/control" undo-usb
+"$L/control" remove-settings
+trap - EXIT
+rm -f /etc/nradio-pdu/enabled

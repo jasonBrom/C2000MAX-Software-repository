@@ -1,0 +1,19 @@
+#!/usr/bin/lua
+local fs = require "nixio.fs"
+local json = require "luci.jsonc"
+local apps = json.parse(assert(fs.readfile("/usr/share/nradio-apk/store/apps.json")))
+for _,app in ipairs(apps) do
+    if app.pkg == arg[1] then
+        if arg[2] == "pin" then print(app.pkg .. "><" .. app.identity)
+        elseif arg[2] == "bundled" then os.exit(app.bundled and 0 or 1)
+        elseif arg[2] == "remove-notice" then print(app.removeNotice or "")
+        elseif arg[2] == "download" then
+            print(app.url)
+            print(app.pkg .. "-" .. app.version .. ".apk")
+            print(app.sha256)
+            print(app.assetApi or "")
+        else os.exit(2) end
+        os.exit(0)
+    end
+end
+os.exit(1)

@@ -1,0 +1,97 @@
+# MT5700 USB provisioning. The caller holds the control lock for all writes.
+U=$C/usb-init
+count_ports() {
+    raw=$(at 'AT^SETNETNUM?') || return 1
+    printf '%s\n' "$raw" | awk '{sub(/^\^SETNETNUM:[ \t]*/,"");gsub(/^[ \t]+|[ \t]+$/,"")} /^[1-4]$/{v=$0;n++} END{if(n!=1)exit 1;print v}'
+}
+can_add_port() {
+    caps=$(at 'AT^SETNETNUM=?') || return 1
+    printf '%s\n' "$caps" | awk '/^\^SETNETNUM:/ {
+        gsub(/[[:space:]]/,""); if(!sub(/^\^SETNETNUM:\(/,"") || !sub(/\)$/,""))next
+        n=split($0,list,","); for(i=1;i<=n;i++){
+            if(list[i]=="2") supported=1
+            if(list[i]~/^[1-4]-[1-4]$/){split(list[i],r,"-");if(r[1]<=2 && r[2]>=2)supported=1}
+        }
+    } END{exit !supported}'
+}
+identity_digest() {
+    raw=$(at 'AT+CGSN') || return 1
+    imei=$(printf '%s\n' "$raw" | awk 'length($0)==15 && /^[0-9]+$/{v=$0;n++} END{if(n!=1)exit 1;print v}') || return 1
+    printf '%s' "$imei" | sha256sum | cut -d' ' -f1
+}
+verify_usb_owner() {
+    [ -f "$U/identity" ] && [ "$fingerprint" = "$(cat "$U/serial")" ] &&
+        actual=$(identity_digest) && [ "$actual" = "$(cat "$U/identity")" ] || die '模组与本次初始化备份不一致'
+}
+usb_phase() {
+    echo "$1" > "$U/phase.new"; mv "$U/phase.new" "$U/phase"; sync
+}
+primary_ready() {
+    [ "$(ubus call "network.interface.$net" status 2>/dev/null | jsonfilter -e '@.l3_device')" = "$first" ] &&
+        [ "$(state 1)" = 1 ]
+}
+prepare_usb() {
+    consent=$1
+    identify_primary
+    if [ -d "$U" ]; then
+        verify_usb_owner
+        [ "$(cat "$U/phase")" != undo-reset ] || die '原网卡数量正在恢复'
+    fi
+    if [ -n "$second" ]; then
+        if [ -f "$U/resume" ]; then
+            n=0
+            until primary_ready; do n=$((n+1)); [ "$n" -lt 45 ] || die '等待主会话上线后再启用第二路'; sleep 2; done
+            case "$(count_ports)" in 2|3|4) :;; *) die '模组未确认双网卡数量';; esac
+        fi
+        return 0
+    fi
+    [ "$consent" = confirmed ] || die '启用第二路需要先确认初始化第二个 USB 网卡'
+    count=$(count_ports) || die '模组未确认当前 USB 网卡数量'
+    if [ "$count" = 1 ]; then can_add_port || die '模组未报告双 USB 网卡能力'; fi
+    if [ ! -d "$U" ]; then
+        tmp=$(mktemp -d "$C/usb-before.XXXXXX")
+        identity_digest > "$tmp/identity" || die '无法核对当前模组身份'
+        echo "$fingerprint" > "$tmp/serial"; echo "$count" > "$tmp/count"
+        at 'AT+CGDCONT?' > "$tmp/contexts" || die '无法备份模组上下文'
+        cp -p /etc/config/network /etc/config/firewall "$tmp/"
+        [ ! -f "$C/apn" ] || cp -p "$C/apn" "$tmp/apn"
+        echo prepared > "$tmp/phase"; touch "$tmp/resume"; mv "$tmp" "$U"; sync
+    fi
+    phase=$(cat "$U/phase")
+    [ "$phase" != ready ] || die '第二网口消失，请检查 USB 枚举或给模组重新上电'
+    touch "$U/resume"
+    if [ "$phase" = prepared ]; then
+        if [ "$count" = 1 ]; then
+            (at 'AT^SETNETNUM=2' >/dev/null) || [ "$(count_ports)" = 2 ] || die '模组未保存双网卡设置'
+        fi
+        usb_phase reset-sent
+        (at 'AT^RESET') >/dev/null 2>&1 || : # An acknowledged reset may close AT early.
+    fi
+    n=0
+    until (identify_primary && [ -n "$second" ] && primary_ready) >/dev/null 2>&1; do
+        n=$((n+1)); [ "$n" -lt 65 ] || die '等待双网卡及主会话超时；备份已保留，请在主路恢复后重试'
+        sleep 2
+    done
+    identify_primary; verify_usb_owner
+    case "$(count_ports)" in 2|3|4) :;; *) die '模组未确认双网卡数量';; esac
+}
+undo_usb() {
+    [ -d "$U" ] || return 0
+    identify_primary; verify_usb_owner
+    original=$(cat "$U/count"); current=$(count_ports) || die '无法读取模组当前网卡数量'
+    if [ "$original" != "$current" ]; then
+        [ "$original:$current" = 1:2 ] || die '模组网卡数量已被其他配置修改，保留备份'
+        [ "$(cat "$U/phase")" != undo-reset ] || die '已请求恢复，请在模组重新上线后重试'
+        (at 'AT^SETNETNUM=1' >/dev/null) || [ "$(count_ports)" = 1 ] || die '模组未保存原单网卡设置'
+        usb_phase undo-reset
+        (at 'AT^RESET') >/dev/null 2>&1 || :
+    fi
+    if [ "$original" = 1 ]; then
+        n=0
+        until (identify_primary && [ -z "$second" ] && [ "$(count_ports)" = 1 ] && verify_usb_owner) >/dev/null 2>&1; do
+            n=$((n+1)); [ "$n" -lt 60 ] || die '等待原单网卡恢复，请在模组重新上线后重试'
+            sleep 2
+        done
+    fi
+    rm -rf "$U"
+}

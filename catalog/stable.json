@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "channel": "stable",
+  "apps": [
+    {
+      "id": "apk-manager",
+      "title": "软件包管理",
+      "package": "luci-app-nradio-apk-manager",
+      "version": "1.4.0-r1",
+      "firmware": "nradio-3.0.1",
+      "architecture": "aarch64_cortex-a53",
+      "tag": "apk-manager-1.4.0-r1",
+      "path": "packages/nradio-3.0.1/aarch64_cortex-a53/apk-manager/1.4.0-r1/luci-app-nradio-apk-manager-1.4.0-r1.apk",
+      "url": "https://github.com/jasonBrom/C2000MAX-Software-repository/releases/download/apk-manager-1.4.0-r1/luci-app-nradio-apk-manager-1.4.0-r1.apk",
+      "sha256": "28b4b6a934f31fad05c09640923074f2cfd7392a1e5d40cd5e0b55bd1fc6478d",
+      "signingKey": "keys/inst-apk-manager-public.pem"
+    },
+    {
+      "id": "dual-pdu",
+      "title": "双 PDU 分流",
+      "package": "luci-app-nradio-dual-pdu",
+      "version": "1.6.4-r4",
+      "firmware": "nradio-3.0.1",
+      "architecture": "aarch64_cortex-a53",
+      "tag": "dual-pdu-1.6.4-r4",
+      "path": "packages/nradio-3.0.1/aarch64_cortex-a53/dual-pdu/1.6.4-r4/luci-app-nradio-dual-pdu-1.6.4-r4.apk",
+      "url": "https://github.com/jasonBrom/C2000MAX-Software-repository/releases/download/dual-pdu-1.6.4-r4/luci-app-nradio-dual-pdu-1.6.4-r4.apk",
+      "sha256": "5ee63baa2954ddacce9217d6c15aa24cca9199690545ae4c6ee3fb852beade16",
+      "signingKey": "keys/inst-dual-pdu-public.pem"
+    }
+  ]
+}

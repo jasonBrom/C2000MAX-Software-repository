@@ -1,0 +1,18 @@
+#!/bin/sh
+set -eu
+[ -z "${IPKG_INSTROOT:-}" ] || exit 0
+[ ! -d /etc/nradio-pdu/journal ] && [ ! -d /etc/nradio-pdu/usb-init ] || { echo '恢复尚未完成，保留备份'; exit 1; }
+if [ -d /tmp/nradio-pdu ]; then
+    exec 7>/tmp/nradio-pdu/probe.lock
+    flock -w 25 7
+fi
+rm -rf /etc/nradio-pdu /tmp/nradio-pdu
+rmdir /usr/lib/nradio-pdu/groups /usr/lib/nradio-pdu 2>/dev/null || :
+rmdir /www/luci-static/nradio-dual-pdu 2>/dev/null || :
+rm -f /tmp/luci-indexcache /tmp/luci-modulecache/6C7563692E636F6E74726F6C6C65722E6E726164696F5F6164762E6E726475616C
+rm -f /tmp/appcenter/luci/nradioadv.network.nrdual
+receipt=/tmp/appcenter/install/local/temp
+if [ -f "$receipt" ] && grep -q 'luci-app-nradio-dual-pdu' "$receipt" &&
+   ! grep -vE 'luci-app-nradio-dual-pdu|^No packages removed\.$|^[[:space:]]*$' "$receipt" | grep -q .; then
+    rm -f "$receipt"
+fi

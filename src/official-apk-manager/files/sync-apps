@@ -1,0 +1,2 @@
+#!/usr/bin/lua
+require("luci.model.nradio_apk_index").read(true)

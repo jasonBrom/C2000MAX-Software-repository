@@ -1,0 +1,528 @@
+#!/bin/sh
+set -eu
+umask 077
+R=/tmp/nradio-pdu
+C=/etc/nradio-pdu
+L=/usr/lib/nradio-pdu
+N=$L/npdu
+F=/etc/config/firewall
+T=28602
+die() { echo "$*" >&2; exit 1; }
+mkdir -p "$R" "$C"
+if [ "${NPDU_LOCK_HELD:-}" != 1 ]; then
+    case "${1:-}" in
+      probe) exec 9>"$R/probe.lock"; flock -n 9 || exit 0 ;;
+      *) exec 9>"$R/control.lock"; flock -w 25 9 || die '另一项操作尚未完成' ;;
+    esac
+fi
+if [ -f "$R/removing" ]; then
+    case "${1:-}" in disable|undo-usb|remove-settings) : ;; *) die '插件正在卸载' ;; esac
+fi
+. "$L/route6"
+at() {
+    out=$(/usr/bin/cpetools.sh -i "$net" -t 0 -c "$1" | tr -d '\r')
+    if ! printf '%s\n' "$out" | grep -qx 'OK'; then
+        code=$(printf '%s\n' "$out" | sed -n 's/^+CM[ES] ERROR: *\([0-9][0-9]*\)$/\1/p' | head -1)
+        die "模组未确认 ${1%%=*}${code:+（错误码 $code）}"
+    fi
+    printf '%s\n' "$out"
+}
+identify_primary() {
+    pair=$("$N" interfaces) || die '未检测到 MT5700 蜂窝接口'
+    read -r first second <<EOF
+$pair
+EOF
+    [ -n "$first" ] || die '未检测到主蜂窝网口'
+    net=$(uci -q get network.globals.default_cellular || echo cpe)
+    case "$net" in ''|*[!a-zA-Z0-9_]*) die '未知蜂窝网络' ;; esac
+    [ "$(jsonfilter -i "/tmp/infocd/cache/${net}_dev" -e '@.parameter.alias')" = mt5700 ] || die '原厂服务未确认 MT5700'
+    dev=/sys/class/net/$first/device
+    [ -s "$dev/../serial" ] || die '无法核对模组'
+    fingerprint=$(sha256sum "$dev/../serial" | cut -d' ' -f1)
+    [ ! -f "$C/journal/identity" ] || [ "$(cat "$C/journal/identity")" = "$fingerprint" ] || die '请接回原模组后再恢复'
+}
+identify() {
+    identify_primary
+    if [ -d "$U" ]; then verify_usb_owner; fi
+    [ -n "$second" ] || die '模组尚未枚举第二个 USB 网口'
+}
+. "$L/usb-setup"
+state() {
+    cid=${1:-2}
+    reply=$(at "AT^NDISSTATQRY=$cid") || return 1
+    printf '%s\n' "$reply" | awk -v cid="$cid" '/^\^NDISSTATQRY:/ {
+        sub(/^[^:]*:/,"");gsub(/[ "]/,"");n=split($0,a,",");off=n%4
+        if((off==0 || (off==1 && a[1]==cid)) && (n-off==4 || n-off==8)){
+            for(i=1+off;i<=n;i+=4){
+                if((a[i]!="0" && a[i]!="1") || (a[i+3]!="IPV4" && a[i+3]!="IPV6"))exit 2
+                known=1;if(a[i]=="1")up=1
+            }
+        }
+    } END{if(!known)exit 1;print up?1:0}'
+}
+context() {
+    raw=$(at 'AT+CGDCONT?') || return 1
+    printf '%s\n' "$raw" | grep -q '^+CGDCONT:' || return 1
+    printf '%s\n' "$raw" | sed -n 's/^+CGDCONT: *2,/2,/p'
+}
+policy() { if [ -f "$C/policy" ]; then echo "$C/policy"; else echo "$L/default.rules"; fi; }
+fwsections() {
+    cat <<EOF
+
+# BEGIN nradio-pdu
+config zone 'npdu_zone'
+ option name 'npduwan'
+ option input 'REJECT'
+ option forward 'REJECT'
+ option output 'ACCEPT'
+ option masq '1'
+ option mtu_fix '1'
+ list device '$second'
+
+config forwarding 'npdu_forward'
+ option src 'lan'
+ option dest 'npduwan'
+
+config rule 'npdu_dhcp6'
+ option src 'npduwan'
+ option family 'ipv6'
+ option proto 'udp'
+ option src_port '547'
+ option dest_port '546'
+ option target 'ACCEPT'
+
+config rule 'npdu_icmp6'
+ option src 'npduwan'
+ option family 'ipv6'
+ option proto 'icmp'
+ list icmp_type 'router-advertisement'
+ list icmp_type 'neighbour-solicitation'
+ list icmp_type 'neighbour-advertisement'
+ list icmp_type 'packet-too-big'
+ list icmp_type 'destination-unreachable'
+ list icmp_type 'time-exceeded'
+ option target 'ACCEPT'
+
+config include 'npdu_include'
+ option path '$L/include'
+ option reload '1'
+# END nradio-pdu
+EOF
+}
+digest() { sha256sum "$1"|cut -d' ' -f1; }
+zone_rows() {
+    # Compare canonical UCI values, including extra options in a named section
+    # and references to our zone or include from a differently named section.
+    awk -F= -v zone="'npduwan'" -v path="'$L/include'" '
+        $1 ~ /^firewall\.npdu_(zone|forward|dhcp6|icmp6|include)(\.|$)/ ||
+        ($1 ~ /\.(name|src|dest)$/ && $2 == zone) ||
+        ($1 ~ /\.path$/ && $2 == path)
+    ' "$1" | LC_ALL=C sort
+}
+zone_plan() (
+    work=$(mktemp -d "$R/fwcheck.XXXXXX") || exit 1
+    trap 'rm -f "$work/live" "$work/firewall" "$work/desired" "$work/live.rows" "$work/desired.rows"; rmdir "$work"' EXIT
+    uci -q show firewall > "$work/live" || exit 1
+    zone_rows "$work/live" > "$work/live.rows" || exit 1
+    if [ ! -s "$work/live.rows" ]; then
+        ! grep -Eq '^# (BEGIN|END) nradio-pdu$' "$F" || die '防火墙中保留了不完整的插件配置标记'
+        echo add
+        exit 0
+    fi
+    fwsections > "$work/firewall" || exit 1
+    uci -q -c "$work" show firewall > "$work/desired" || exit 1
+    zone_rows "$work/desired" > "$work/desired.rows" || exit 1
+    cmp -s "$work/live.rows" "$work/desired.rows" || die "已有同名防火墙配置，但与 $second 所需规则不同；已保留现有配置"
+    echo reuse
+)
+installzone() {
+    j=$C/journal
+    if [ -f "$j/fw.after" ] && [ "$(uci -q get firewall.npdu_zone.name)" = npduwan ]; then
+        if [ "$(uci -q get firewall.npdu_zone.device)" = "$second" ]; then return; fi
+        removezone
+    fi
+    [ -z "$(uci changes firewall)" ] || die '请先处理原厂防火墙的未保存修改'
+    plan=$(zone_plan) || return 1
+    # A matching zone already present before enable belongs to the baseline.
+    # Do not create fw.after: removezone must leave that baseline intact.
+    [ "$plan" != reuse ] || return 0
+    cp -p "$F" "$j/fw.before"
+    cp -p "$F" "$F.npdu-tmp"
+    fwsections >> "$F.npdu-tmp"
+    digest "$F.npdu-tmp" > "$j/fw.after"
+    mv "$F.npdu-tmp" "$F"
+    fw3 -q reload > "$R/fw.log" 2>&1
+}
+removezone() {
+    j=$C/journal
+    [ -f "$j/fw.after" ] || return 0
+    [ -z "$(uci changes firewall)" ] || die '请先处理原厂防火墙的未保存修改，再重试'
+    if [ "$(digest "$F")" = "$(cat "$j/fw.after")" ]; then
+        cp -p "$j/fw.before" "$F.npdu-tmp" && mv "$F.npdu-tmp" "$F"
+    elif grep -qx '# BEGIN nradio-pdu' "$F" && grep -qx '# END nradio-pdu' "$F"; then
+        # Preserve unrelated edits, including changes made while the plugin was on.
+        cp -p "$F" "$F.npdu-tmp"
+        awk 'BEGIN{x=0;prev=""} /^# BEGIN nradio-pdu$/{if(prev!="")print prev;prev="";x=1;next} /^# END nradio-pdu$/{x=0;next} !x{if(have)print prev;prev=$0;have=1;next} {have=0} END{if(have)print prev}' "$F" > "$F.npdu-tmp"
+        mv "$F.npdu-tmp" "$F"
+    elif uci -q get firewall.npdu_zone >/dev/null; then
+        [ "$(uci -q get firewall.npdu_zone.name)" = npduwan ] || die '插件防火墙段已被外部改名，保留备份'
+        for item in npdu_zone npdu_forward npdu_dhcp6 npdu_icmp6 npdu_include; do
+            uci -q delete "firewall.$item" || :
+        done
+        uci commit firewall
+    fi
+    fw3 -q reload > "$R/fw.log" 2>&1
+}
+# Locate the generated config of the same first DNS instance managed by dns.lua.
+dns_rules_path() {
+    local instance dir
+    instance=$(uci -q -X show 'dhcp.@dnsmasq[0]' | sed -n 's/^dhcp\.\([[:alnum:]_]*\)=dnsmasq$/\1/p')
+    [ -n "$instance" ] || return 1
+    dir=$(sed -n 's/^conf-dir=\([^,]*\).*$/\1/p' "/var/etc/dnsmasq.conf.$instance" |
+        awk -v old=/tmp/dnsmasq.d -v new="/tmp/dnsmasq.$instance.d" '$0==old || $0==new {print; exit}')
+    [ -n "$dir" ] && [ -d "$dir" ] || return 1
+    printf '%s/98-nradio-pdu.conf\n' "$dir"
+}
+owned_dns_path() {
+    local path
+    path=$(cat "$R/dns.owned") || return 1
+    # Older installations used an empty ownership marker.
+    path=${path:-/tmp/dnsmasq.d/98-nradio-pdu.conf}
+    printf '%s\n' "$path" | grep -Ex '/tmp/dnsmasq(\.[[:alnum:]_]+)?\.d/98-nradio-pdu\.conf'
+}
+clear_dns_rules() {
+    local path
+    [ -f "$R/dns.owned" ] || return 0
+    path=$(owned_dns_path) || die '无法核对已登记的 DNS 配置路径'
+    rm -f "$path" "$path.tmp"
+    /etc/init.d/dnsmasq restart >/dev/null
+    rm -f "$R/dns.owned"
+}
+sets() {
+    local D previous
+    p=$(policy)
+    "$N" sets "$p" > "$R/sets.next"
+    "$N" dns "$p" > "$R/dns.next"
+    "$N" patterns "$p" > "$R/patterns.next"
+    while read -r set family kind; do
+        if ! grep -Fxq "$set $family" "$R/sets.owned" 2>/dev/null; then
+            ! ipset list "$set" >/dev/null 2>&1 || die '地址集名称冲突'
+            echo "$set $family" >> "$R/sets.owned"
+        fi
+        if [ "$kind" = group ]; then
+            if ! ipset list "$set" -terse >/dev/null 2>&1; then
+                ipset create "$set" hash:net family "$family" maxelem 131072
+                zcat "$L/groups/$set.gz" | ipset restore -exist
+            fi
+        else
+            ipset -exist create "$set" hash:ip family "$family" timeout 3600 maxelem 4096
+        fi
+    done < "$R/sets.next"
+    if [ -s "$R/patterns.next" ]; then
+        dns_pid=$(cat "$R/dns.ready" 2>/dev/null || :)
+        if ! cmp -s "$R/patterns.next" "$R/dns.patterns" || [ "$(readlink "/proc/${dns_pid:-0}/exe" 2>/dev/null || :)" != "$L/dnssets" ]; then
+            "$L/nradio-pdu-dns" stop >/dev/null 2>&1 || :
+            rm -f "$R/dns.ready"
+            cp "$R/patterns.next" "$R/dns.patterns"
+            "$L/nradio-pdu-dns" start
+            n=0; while [ ! -s "$R/dns.ready" ] && [ "$n" -lt 5 ]; do sleep 1; n=$((n+1)); done
+            [ -s "$R/dns.ready" ] || die '高级域名匹配服务未就绪'
+        fi
+    elif [ -e "$R/dns.patterns" ]; then
+        "$L/nradio-pdu-dns" stop; rm -f "$R/dns.patterns" "$R/dns.ready"
+    fi
+    if [ -s "$R/dns.next" ]; then
+        D=$(dns_rules_path) || die '原厂 DNS 未启用规则目录'
+        previous=
+        if [ -f "$R/dns.owned" ]; then previous=$(owned_dns_path) || die 'DNS 配置记录无效'; fi
+        [ ! -e "$D" ] || [ "$D" = "$previous" ] || die 'DNS 配置名称冲突'
+        if [ "$D" != "$previous" ] || ! cmp -s "$D" "$R/dns.next"; then
+            if [ -n "$previous" ] && [ "$D" != "$previous" ]; then rm -f "$previous" "$previous.tmp"; fi
+            printf '%s\n' "$D" > "$R/dns.owned.new"; mv "$R/dns.owned.new" "$R/dns.owned"
+            cp "$R/dns.next" "$D.tmp"; chmod 644 "$D.tmp"; mv "$D.tmp" "$D"
+            /etc/init.d/dnsmasq restart >/dev/null
+        fi
+    elif [ -f "$R/dns.owned" ]; then
+        clear_dns_rules
+    fi
+    warm_dns
+}
+warm_dns() {
+    local current
+    current=$(policy)
+    "$N" seed "$current" > "$R/seed.next"
+    "$N" seed-names "$current" > "$R/seed.candidates"
+    awk '!seen[$0]++' "$R/seed.candidates" > "$R/seed.names"
+    if [ -s "$R/seed.names" ]; then "$L/dnssets" seed "$R/seed.next" "$R/seed.names"; fi
+}
+reconcile_connections() (
+    # fw3 reloads may regenerate the chain files without holding control.lock.
+    exec 8>"$R/firewall.lock"
+    flock -w 12 8 || exit 1
+    "$L/ct-clean" reconcile
+)
+prune_sets() {
+    [ -s "$R/sets.owned" ] || return 0
+    # Both firewall families now reference the new policy. Release removed groups
+    # here so repeatedly editing the policy does not accumulate address tables.
+    awk 'FILENAME==ARGV[1] { keep[$1]=1; next } !($1 in keep)' "$R/sets.next" "$R/sets.owned" > "$R/sets.retired"
+    if [ -s "$R/sets.retired" ]; then
+        while read -r set family; do
+            if ipset list "$set" -terse >/dev/null 2>&1; then ipset destroy "$set" || return 1; fi
+        done < "$R/sets.retired"
+        awk '{print $1,$2}' "$R/sets.next" > "$R/sets.owned"
+    fi
+}
+preflight() {
+    [ ! -L "/sys/class/net/$second/master" ] || die '第二网口已加入网桥'
+    [ "$(ubus call network.interface."$net" status|jsonfilter -e '@.l3_device')" = "$first" ] || die '主蜂窝网口尚未就绪'
+    [ "$(ip -4 route show default | awk 'NR==1 {for(i=1;i<NF;i++)if($i=="dev")print $(i+1)}')" = "$first" ] || die '系统当前默认出口不是主蜂窝网口'
+    if [ ! -f "$R/interfaces" ]; then
+        "$L/ct-clean" check || die '连接标记位已被占用'
+        [ -z "$(ubus list 'network.interface.npdu*' 2>/dev/null || :)" ] || die '动态接口名称已被使用'
+        [ -z "$(ip -o addr show dev "$second" scope global)" ] || die '第二网口已被其他服务使用'
+        for fam in 4 6; do
+            [ -z "$(ip "-$fam" route show table "$T" 2>/dev/null || :)" ] || die '路由表已被其他服务使用'
+            ! ip "-$fam" rule show |grep -Eq '^(86|87|88):' || die '策略路由优先级已被占用'
+            if [ "$fam" = 6 ]; then ! ip -6 rule show | grep -q '^89:' || die 'IPv6 回退规则优先级已被占用'; fi
+            xt=iptables; [ "$fam" = 4 ] || xt=ip6tables
+            ! "$xt" -t mangle -S |grep -q NPDU_ || die '过滤链名称已被使用'
+        done
+    fi
+}
+rules() {
+    for fam in 4 6; do
+        if [ "$fam" = 6 ]; then sync_route6
+        elif ! ip "-$fam" rule |grep '^86:'|grep -q '0x20000000/0x30000000'; then
+            ip "-$fam" rule add pref 86 iif br-lan fwmark 0x20000000/0x30000000 table "$T"
+        fi
+        if ! ip "-$fam" rule|grep '^87:'|grep -q '0x10000000/0x30000000'; then
+            ip "-$fam" rule add pref 87 iif br-lan fwmark 0x10000000/0x30000000 table main
+        fi
+        if ! ip "-$fam" rule|grep '^88:'|grep -qw "$second"; then
+            ip "-$fam" rule add pref 88 oif "$second" table "$T"
+        fi
+    done
+}
+netup() {
+    for fam in 4 6; do
+        case "$pdp_type:$fam" in IP:6|IPV6:4) continue ;; esac
+        if ! ubus list "network.interface.npdu$fam" 2>/dev/null|grep -q .; then
+            proto=dhcp; [ "$fam" = 4 ] || proto=dhcpv6
+            ubus call network add_dynamic "{\"name\":\"npdu$fam\",\"ifname\":\"$second\",\"device\":\"$second\",\"proto\":\"$proto\",\"ip4table\":\"$T\",\"ip6table\":\"$T\",\"peerdns\":false,\"delegate\":false,\"reqprefix\":\"no\",\"extendprefix\":false,\"zone\":\"npduwan\"}" >/dev/null
+        fi
+    done
+}
+up() {
+    prepare_usb "$1"
+    preflight
+    if [ ! -f "$C/journal/identity" ]; then
+        saved=$(context) || die '无法读取原第二路上下文'
+        status=$(state) || { [ -z "$saved" ] || die '无法确认第二路是否在使用'; status=0; }
+        [ "$status" = 0 ] || die '第二路已在使用，未接管'
+        flags=$(cat "/sys/class/net/$second/flags")
+        [ $((flags & 1)) = 0 ] || die '第二网口已被启用，未接管'
+        mkdir -p "$C/journal.new"
+        printf '%s\n' "$saved" > "$C/journal.new/context"
+        echo "$fingerprint" > "$C/journal.new/identity"
+        mv "$C/journal.new" "$C/journal"
+    fi
+    sets
+    installzone
+    printf '%s %s\n' "$first" "$second" > "$R/interfaces"
+    rules
+    "$L/firewall" apply
+    old=$(cat "$C/journal/context")
+    if [ ! -f "$C/journal/apn-edited" ] && { [ -z "$old" ] || [ -f "$C/apn" ]; }; then
+        wanted='2,"IPV4V6",""'
+        [ ! -f "$C/apn" ] || wanted=$(cat "$C/apn")
+        printf '%s\n' "$wanted" | grep -Eq '^2,"(IP|IPV6|IPV4V6)","[A-Za-z0-9.-]{0,100}"$' || die 'APN 配置无效'
+        prefix=$(printf '%s\n' "$old"|cut -d, -f1-3)
+        if [ -n "$old" ]; then
+            suffix=${old#"$prefix"}
+            [ "$suffix" = ',"",0,0,0,0,0,0,1,,,,,,0,,0,0,0,0' ] || die '此模组的 APN 扩展字段不同，未修改'
+            printf '%s\n' "$prefix" | grep -Eq '^2,"(IP|IPV6|IPV4V6)","[A-Za-z0-9.-]{0,100}"$' || die '无法备份原 APN'
+        fi
+        current=$(context) || die '无法核对第二路上下文'
+        [ "$current" = "$old" ] || die '第二路 APN 已被外部修改'
+        if [ "$wanted" != "$prefix" ]; then
+            printf '%s\n' "$wanted" > "$C/journal/wanted"
+            touch "$C/journal/apn-edited"; sync
+            at "AT+CGDCONT=$wanted" >/dev/null
+        fi
+    fi
+    if [ -f "$C/journal/wanted" ]; then
+        actual=$(context) || die '无法回读第二路 APN'
+        [ "$(printf '%s\n' "$actual" | cut -d, -f1-3)" = "$(cat "$C/journal/wanted")" ] || die '第二路 APN 回读不一致'
+        if [ ! -f "$C/journal/context.after" ]; then
+            printf '%s\n' "$actual" > "$C/journal/context.after.new"
+            mv "$C/journal/context.after.new" "$C/journal/context.after"
+        fi
+    fi
+    status=$(state) || die '无法确认第二路拨号状态'
+    if [ "$status" = 0 ]; then
+        touch "$C/journal/dial"; sync
+        dial_error=''
+        dial_reply=$(at 'AT^NDISDUP=2,1' 2>&1) || dial_error="（$dial_reply）"
+        n=0
+        until [ "$(state)" = 1 ]; do
+            n=$((n+1)); [ "$n" -lt 9 ] || die "模组未建立第二会话，请核对第二路 APN 与运营商支持$dial_error"
+            sleep 2
+        done
+    fi
+    pdp_type=$(context |cut -d, -f2|tr -d '"')
+    printf '%s\n' "$pdp_type" > "$R/secondary-type"
+    ip link set dev "$second" up
+    # On stock netifd a brief carrier transition deletes dynamic interfaces.
+    # Recreate missing objects during acquisition, and verify the egress table.
+    attempts=0
+    while [ "$attempts" -lt 18 ]; do
+        netup
+        a4=$(ip -4 route list table "$T" 2>/dev/null|grep "^default .*dev $second " || :)
+        a6=$(ip -6 route list table "$T" 2>/dev/null|grep "^default .*dev $second " || :)
+        if [ -n "$a4$a6" ]; then
+            if [ -n "$a4" ] && [ -n "$a6" ]; then break; fi
+            if [ "$pdp_type" != IPV4V6 ] || [ "$attempts" -ge 5 ]; then break; fi
+        fi
+        sleep 1; attempts=$((attempts+1))
+    done
+    [ -n "$a4$a6" ] || die '第二路未取得可用路由'
+    sync_route6
+    touch "$C/enabled"
+    rm -f "$R/enable-error"
+    if [ -d "$U" ]; then usb_phase ready; rm -f "$U/resume"; fi
+}
+down() {
+    [ -d "$C/journal" ] || { rm -f "$C/enabled"; return 0; }
+    rm -f "$C/enabled"
+    rm -f "$R/seed.previous"
+    if [ -e "$R/dns.patterns" ]; then
+        "$L/nradio-pdu-dns" stop; rm -f "$R/dns.patterns" "$R/dns.ready"
+    fi
+    if [ -f "$R/interfaces" ]; then
+        read -r first second < "$R/interfaces"
+        "$L/firewall" clear
+        "$L/ct-clean" clear || die '连接标记尚未清理，保留备份'
+        for fam in 4 6; do
+            ip "-$fam" rule del pref 86 iif br-lan fwmark 0x20000000/0x30000000 table "$T" 2>/dev/null || :
+            ip "-$fam" rule del pref 87 iif br-lan fwmark 0x10000000/0x30000000 table main 2>/dev/null || :
+            ip "-$fam" rule del pref 88 oif "$second" table "$T" 2>/dev/null || :
+            if ubus list "network.interface.npdu$fam" 2>/dev/null|grep -q .; then ubus call "network.interface.npdu$fam" remove >/dev/null; fi
+        done
+        clear_route6
+        rm -f "$R/interfaces" "$R/secondary-type"
+    fi
+    if [ -f "$C/journal/dial" ]; then
+        identify
+        case "$(state)" in 1) at 'AT^NDISDUP=2,0' >/dev/null ;; 0) : ;; *) die '无法确认模组状态，保留备份';; esac
+        i=0; while [ "$(state)" != 0 ]; do i=$((i+1)); [ "$i" -lt 8 ] || die '第二路尚未断开，保留备份'; sleep 1; done
+        ip link set dev "$second" down
+    fi
+    if [ -f "$C/journal/apn-edited" ]; then
+        identify
+        old=$(cat "$C/journal/context")
+        current=$(context) || die '无法读取当前第二路 APN，已保留备份'
+        if [ "$current" != "$old" ]; then
+            [ "$(state)" = 0 ] || die '需先断开第二路后恢复 APN'
+            if [ -f "$C/journal/context.after" ]; then
+                [ "$current" = "$(cat "$C/journal/context.after")" ] || die '第二路 APN 已被外部修改，保留备份'
+            elif [ -f "$C/journal/wanted" ]; then
+                [ "$(printf '%s\n' "$current" |cut -d, -f1-3)" = "$(cat "$C/journal/wanted")" ] || die '第二路 APN 已被外部修改，保留备份'
+            fi
+            if [ -n "$old" ]; then at "AT+CGDCONT=$(printf '%s\n' "$old"|cut -d, -f1-3)" >/dev/null
+            else at 'AT+CGDCONT=2' >/dev/null; fi
+        fi
+        current=$(context) || die '无法校验恢复后的上下文'
+        [ "$current" = "$old" ] || die '原 APN 回读不一致，已保留备份'
+    fi
+    removezone
+    if [ -f "$R/dns.owned" ]; then
+        clear_dns_rules
+    fi
+    if [ -f "$R/sets.owned" ]; then
+        while read -r set family; do if ipset list "$set" >/dev/null 2>&1; then ipset destroy "$set"; fi; done < "$R/sets.owned"
+        rm -f "$R/sets.owned"
+    fi
+    rm -rf "$C/journal"
+}
+case "${1:-}" in
+ dns|lan4|sync-lan4|remove-settings) exec lua "$L/settings.lua" "$1" ;;
+ refresh6)
+    [ -f "$R/interfaces" ] || exit 0
+    read -r first second < "$R/interfaces"
+    sync_route6 ;;
+ fallback6)
+    IFS= read -r choice || die '缺少 IPv6 回退选项'
+    case "$choice" in inherit|allow|block) : ;; *) die 'IPv6 回退选项无效' ;; esac
+    previous=$(cat "$C/fallback6" 2>/dev/null || echo inherit)
+    printf '%s\n' "$choice" > "$C/fallback6.new"; mv "$C/fallback6.new" "$C/fallback6"
+    if ! NPDU_LOCK_HELD=1 "$L/control" refresh6; then
+        printf '%s\n' "$previous" > "$C/fallback6.new"; mv "$C/fallback6.new" "$C/fallback6"
+        NPDU_LOCK_HELD=1 "$L/control" refresh6 || die '回退规则恢复失败'
+        die '回退规则更新失败，已恢复原设置'
+    fi ;;
+ queue-enable)
+    prepare=no; [ "${2:-}" != confirmed ] || prepare=confirmed
+    # A second browser can submit the same request before its next status poll.
+    if [ -s "$R/enable-pid" ]; then
+        worker=$(cat "$R/enable-pid")
+        case "$worker" in ''|*[!0-9]*) : ;; *) if kill -0 "$worker" 2>/dev/null; then exit 0; fi ;; esac
+    fi
+    # Do not hold the CGI connection open across the modem restart.
+    rm -f "$R/enable-error"
+    ( exec 9>&-; "$L/control" enable "$prepare" > "$R/enable-log" 2>&1 || tail -c 600 "$R/enable-log" > "$R/enable-error"; rm -f "$R/enable-pid" ) </dev/null >/dev/null 2>&1 &
+    echo "$!" > "$R/enable-pid" ;;
+ enable)
+    trap 'rc=$?; if [ "$rc" -ne 0 ] && [ -d "$C/journal" ] && [ ! -f "$C/enabled" ]; then echo "正在撤销本次启用" >&2; down; fi' EXIT
+    up "${2:-no}" ;;
+ boot)
+    if [ ! -f "$C/enabled" ] && [ ! -f "$U/resume" ]; then down; exit; fi
+    up no ;;
+ disable) rm -f "$U/resume" "$R/enable-error"; down ;;
+ undo-usb) rm -f "$U/resume"; down; undo_usb ;;
+ apn)
+    [ ! -d "$C/journal" ] || die '请先关闭第二路再编辑 APN'
+    IFS= read -r pdptype
+    IFS= read -r apn
+    case "$pdptype" in KEEP) rm -f "$C/apn"; exit 0 ;; IPV4V6|IP|IPV6) : ;; *) die '协议无效';; esac
+    case "$apn" in *[!a-zA-Z0-9.-]*) die 'APN 格式无效';; esac
+    [ "${#apn}" -le 100 ] || die 'APN 过长'
+    printf '2,"%s","%s"\n' "$pdptype" "$apn" > "$C/apn.new"; mv "$C/apn.new" "$C/apn" ;;
+ save)
+    cat > "$R/candidate"
+    "$N" check "$R/candidate"
+    p=$(policy); cp "$p" "$R/previous"
+    if [ "$#" -eq 2 ] && [ "$(digest "$p")" != "$2" ]; then die '配置已在别处修改，请重新打开规则再保存'; fi
+    cp "$R/candidate" "$C/policy.new"; mv "$C/policy.new" "$C/policy"
+    if [ -f "$R/interfaces" ]; then
+        if ! NPDU_LOCK_HELD=1 "$L/control" apply-saved; then
+            cp "$R/previous" "$C/policy.new"; mv "$C/policy.new" "$C/policy"; sets; "$L/firewall" apply; prune_sets
+            die '应用失败，已恢复前一版规则'
+        fi
+        reconcile_connections || die '规则已生效，旧连接未全部更新，请重新保存规则'
+    fi ;;
+ refresh-connections)
+    if [ -f "$R/interfaces" ]; then warm_dns; "$L/firewall" reconnect; reconcile_connections; fi ;;
+ apply-saved) sets; "$L/firewall" apply; prune_sets ;;
+ probe)
+    echo "$$" > "$R/probe.pid"
+    trap 'rm -f "$R/probe.pid"' EXIT
+    identify_primary
+    for pair in 'eps AT+CGEQOSRDP' 'five AT+C5GQOSRDP'; do
+        set -- $pair
+        raw=$(at "$2" 2>/dev/null || :)
+        printf '%s\n' "$raw" | awk -F'[:,]' '/^\+(CGEQOSRDP|C5GQOSRDP):/ {
+            gsub(/ /,""); if (($2==1 || $2==2) && $3~/^[0-9]+$/) print $2,$3,$8+0,$9+0
+        }' > "$R/qos-$1.new"
+        mv "$R/qos-$1.new" "$R/qos-$1"
+    done
+    for spec in "1 $first" "2 $second"; do
+        set -- $spec
+        [ "$#" = 2 ] || continue
+        for fam in 4 6; do
+            lua "$L/public-ips.lua" "$1" "$fam" "$2" &
+        done
+    done
+    wait ;;
+ *) exit 2 ;;
+esac

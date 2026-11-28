@@ -1,0 +1,105 @@
+#nrpackages {
+  --ink:#142e34; --muted:#536a70; --line:#d9e4e5; --accent:#11695f; --pale:#e5f3ef;
+  width:100%; max-width:1080px; margin:0 auto; padding:14px 14px 28px; box-sizing:border-box;
+  color:var(--ink); font:14px/1.5 "Inter","Microsoft YaHei",system-ui,sans-serif; text-align:left;
+}
+#nrpackages *, #nrpackages *::before {box-sizing:border-box}
+#nrpackages [hidden] {display:none!important}
+#nrpackages button, #nrpackages input, #nrpackages textarea {font:inherit}
+#nrpackages button {min-height:34px; border:1px solid #bdcecf; border-radius:8px; padding:6px 13px; color:var(--ink); background:#fff; cursor:pointer}
+#nrpackages button:hover:enabled {background:#edf6f3; border-color:#76a99f}
+#nrpackages button:disabled {cursor:default; opacity:.48}
+#nrpackages :focus-visible {outline:3px solid #43bdaa; outline-offset:2px}
+#nrpackages .pk-primary {color:white; border-color:var(--accent); background:var(--accent); font-weight:600}
+#nrpackages .pk-primary:hover:enabled {background:#09574f}
+#nrpackages h1, #nrpackages h2, #nrpackages p {margin:0; padding:0; border:0}
+#nrpackages .pk-head {display:flex; align-items:center; flex-wrap:wrap; gap:14px; padding:22px 24px; border:1px solid #cadeDB; border-radius:16px; background:linear-gradient(110deg,#e7f5f0,#f9fcfb 76%)}
+#nrpackages .pk-head img {object-fit:contain; flex:none}
+#nrpackages h1 {font-size:25px; line-height:1.25; color:var(--ink); font-weight:700; letter-spacing:-.03em}
+#nrpackages #pk-storage {margin-top:5px; color:var(--muted); font-size:13px}
+#nrpackages .pk-actions {display:flex; gap:8px; margin-left:auto}
+#nrpackages .pk-status {display:flex; align-items:center; gap:9px; margin:12px 0 0; padding:6px 12px; border-radius:9px; background:#eaf5ef; color:#235f4c}
+#nrpackages .pk-status[data-state="active"] {background:#edf3f9; color:#28638a}
+#nrpackages .pk-status[data-state="error"] {background:#fff0e7; color:#97491e}
+#nrpackages .pk-dot {width:7px; height:7px; background:currentColor; border-radius:50%; flex:none}
+#nrpackages .pk-link {margin-left:auto; padding:3px 4px; min-height:28px; border:0; color:inherit; background:transparent; text-decoration:underline; text-underline-offset:3px}
+#nrpackages .pk-library {margin-top:14px; background:white; border:1px solid var(--line); border-radius:15px; overflow:hidden}
+#nrpackages .pk-toolbar, #nrpackages .pk-pager {display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; padding:15px 20px}
+#nrpackages .pk-toolbar {background:#f8faf9; border-bottom:1px solid var(--line)}
+#nrpackages #pk-scope {display:inline-flex; gap:2px; background:#e6edeb; border-radius:9px; padding:3px}
+#nrpackages #pk-scope button {min-height:29px; padding:3px 11px; background:transparent; border:1px solid transparent; color:var(--muted)}
+#nrpackages #pk-scope [aria-pressed="true"] {background:white; color:var(--accent); font-weight:700; border-color:#dce6e1; box-shadow:0 1px 3px #153e3012}
+#nrpackages #pk-search {display:flex; gap:6px; margin:0}
+#nrpackages input[type="search"], #nrpackages textarea {color:var(--ink); border:1px solid #bdcecf; border-radius:8px; background:white; padding:6px 10px; min-width:0}
+#nrpackages #pk-query {width:210px; height:34px}
+#nrpackages .pk-row {display:flex; align-items:center; gap:14px; padding:12px 20px; border-bottom:1px solid #eaf0ef}
+#nrpackages .pk-row:hover {background:#fafcfb}
+#nrpackages .pk-main {flex:1; min-width:0; overflow-wrap:anywhere}
+#nrpackages .pk-main strong {display:block; color:var(--ink); font:600 14px/1.4 ui-monospace,Consolas,monospace}
+#nrpackages .pk-meta, #nrpackages .pk-muted, #nrpackages small {color:var(--muted); font-size:12px}
+#nrpackages .pk-meta {margin-top:3px}
+#nrpackages .pk-desc {color:#40575c; margin-top:3px; font-size:13px}
+#nrpackages .pk-buttons {display:flex; flex-wrap:wrap; gap:5px; justify-content:flex-end}
+#nrpackages .pk-app {padding:19px 20px; border-bottom:0}
+#nrpackages .pk-app img {border-radius:11px;object-fit:contain}
+#nrpackages .pk-app h2 {font-size:18px;font-weight:650}
+#nrpackages .pk-open {display:inline-flex;align-items:center;padding:5px 13px;border-radius:8px;background:var(--accent);color:white;text-decoration:none}
+#nrpackages .pk-buttons button {padding:4px 12px; min-height:30px; color:var(--accent); border-color:#c5ddd6}
+#nrpackages .pk-pager {font-size:12px; color:var(--muted)}
+#nrpackages .pk-pager div, #nrpackages .pk-foot {display:flex; gap:8px}
+#nrpackages .pk-empty {padding:25px 20px; color:var(--muted)}
+#nrpackages #pk-notice, #nrpackages .pk-error {color:#9a3629; white-space:pre-wrap; overflow-wrap:anywhere; margin-top:10px}
+#nrpackages #pk-notice:empty, #nrpackages .pk-error:empty {display:none}
+#nrpackages dialog {position:fixed; inset:0; margin:auto; width:min(470px,94vw); max-width:94vw; max-height:92vh; max-height:92dvh; padding:22px; color:var(--ink); background:#fff; border:1px solid #ccdbd7; border-radius:15px; box-shadow:0 16px 65px #092c3240; overflow:auto}
+#nrpackages dialog:not([open]) {display:none}
+#nrpackages dialog::backdrop {background:rgba(16,38,42,.52)}
+#nrpackages h2 {font-size:20px; line-height:1.35; color:var(--ink); font-weight:700}
+#nrpackages dialog p {margin-top:9px}
+#pk-failure-pkg, #pk-failure-summary {overflow-wrap:anywhere}
+#pk-failure-details {margin-top:16px}
+#pk-failure-details summary {cursor:pointer; color:var(--accent)}
+#nrpackages .pk-foot {margin-top:18px; justify-content:flex-end}
+#nrpackages #pk-choices {padding:0; margin:14px 0 10px; border:0; display:grid; gap:7px}
+#nrpackages #pk-choices label {display:flex; align-items:center; gap:10px; padding:9px 12px; margin:0; border:1px solid var(--line); border-radius:9px; cursor:pointer}
+#nrpackages #pk-choices label:has(input:checked) {background:var(--pale); border-color:#72afa0}
+#nrpackages #pk-choices input {position:static; margin:0; width:16px; height:16px; accent-color:var(--accent)}
+#nrpackages #pk-choices small, #nrpackages #pk-editor label {display:block}
+#nrpackages #pk-addresses summary {cursor:pointer; color:var(--accent); font-size:13px}
+#nrpackages #pk-feeds {padding-left:18px; margin:6px 0; font:12px/1.5 ui-monospace,monospace; overflow-wrap:anywhere}
+#nrpackages #pk-editor textarea {display:block; width:100%; margin:5px 0; font:12px/1.5 ui-monospace,monospace}
+#nrpackages .pk-warning {width:32px; height:32px; display:grid; place-items:center; background:#fff0d5; color:#97560a; border-radius:9px; font-size:20px; font-weight:bold; margin-bottom:12px}
+#nrpackages pre {padding:12px; margin:12px 0 0; max-height:45vh; overflow:auto; text-align:left; border:0; border-radius:8px; background:#142e34; color:#e3f2ed; white-space:pre-wrap; overflow-wrap:anywhere; font:12px/1.55 ui-monospace,monospace}
+#nrpackages .pk-sr {position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%)}
+#nrpackages[data-theme="dark"] {
+  color-scheme:dark; --ink:#eef5f3; --muted:#b0bfbb; --line:#414a4c; --accent:#7bdfc8; --pale:#203d38;
+}
+#nrpackages[data-theme="dark"] .pk-head {border-color:#405955; background:linear-gradient(110deg,#213e3b,#2d3439 76%)}
+#nrpackages[data-theme="dark"] .pk-library, #nrpackages[data-theme="dark"] dialog {background:#2c3237; border-color:var(--line)}
+#nrpackages[data-theme="dark"] .pk-toolbar {background:#282e33}
+#nrpackages[data-theme="dark"] button, #nrpackages[data-theme="dark"] input[type=search], #nrpackages[data-theme="dark"] textarea {
+  background:#30393d; color:var(--ink); border-color:#54625f;
+}
+#nrpackages[data-theme="dark"] button:hover:enabled, #nrpackages[data-theme="dark"] .pk-row:hover {background:#34403e}
+#nrpackages[data-theme="dark"] .pk-primary {background:var(--accent); color:#102e28; border-color:var(--accent)}
+#nrpackages[data-theme="dark"] .pk-primary:hover:enabled {background:#9cf1d9}
+#nrpackages[data-theme="dark"] #pk-scope {background:#202629}
+#nrpackages[data-theme="dark"] #pk-scope [aria-pressed=true] {background:#344c45; border-color:#486359; color:#a0edd5}
+#nrpackages[data-theme="dark"] .pk-row {border-color:#3c4447}
+#nrpackages[data-theme="dark"] .pk-desc {color:#cad5d2}
+#nrpackages[data-theme="dark"] .pk-buttons button {color:var(--accent); border-color:#49685e; background:#293b35}
+#nrpackages[data-theme="dark"] .pk-status {background:#233d35; color:#a6e5c9}
+#nrpackages[data-theme="dark"] .pk-status[data-state=active] {background:#283b48; color:#aed9fa}
+#nrpackages[data-theme="dark"] .pk-status[data-state=error], #nrpackages[data-theme="dark"] .pk-warning {background:#503b28; color:#ffd3a2}
+#nrpackages[data-theme="dark"] .pk-link {color:inherit; background:transparent; border:0}
+#nrpackages[data-theme="dark"] #pk-notice, #nrpackages[data-theme="dark"] .pk-error {color:#ffb6a8}
+@media (max-width:620px) {
+  #nrpackages {padding:8px 4px 16px}
+  #nrpackages .pk-head {padding:14px; gap:10px}
+  #nrpackages .pk-head img {width:43px; height:43px}
+  #nrpackages h1 {font-size:21px}
+  #nrpackages .pk-actions {width:100%; margin:2px 0 0}
+  #nrpackages .pk-toolbar, #nrpackages .pk-pager, #nrpackages .pk-row {padding:10px 12px}
+  #nrpackages #pk-search {width:100%}
+  #nrpackages #pk-query {width:auto; flex:1}
+  #nrpackages dialog {padding:16px}
+}

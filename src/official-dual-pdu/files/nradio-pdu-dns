@@ -1,0 +1,9 @@
+#!/bin/sh /etc/rc.common
+USE_PROCD=1
+start_service() {
+    [ -s /tmp/nradio-pdu/dns.patterns ] || return 0
+    procd_open_instance
+    procd_set_param command /usr/lib/nradio-pdu/dnssets /tmp/nradio-pdu/dns.patterns /tmp/nradio-pdu/dns.ready
+    procd_set_param respawn 3600 2 3
+    procd_close_instance
+}

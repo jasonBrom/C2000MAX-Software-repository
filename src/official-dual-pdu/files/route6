@@ -1,0 +1,48 @@
+# Called with the control lock held. Only the plugin's marked LAN traffic is selected.
+secondary6_ready() {
+    [ "$(cat "$R/secondary-type" 2>/dev/null || :)" != IP ] || return 1
+    ! grep -q '^2,"IP",' "$C/apn" 2>/dev/null || return 1
+    ip -6 -o addr show dev "$second" scope global 2>/dev/null |
+        awk '$3=="inet6" && $4~/^[23]/ && !/ tentative| dadfailed| deprecated/ {good=1} END{exit !good}' || return 1
+    ip -6 route show table "$T" default dev "$second" 2>/dev/null |
+        awk '$1=="default" && ($2!="from" || $3=="all") && !/ linkdown/ {good=1} END{exit !good}'
+}
+
+sync_route6() {
+    local mode lookup2 mask snapshot verdict wanted action have effective previous
+    mode=$(cat "$C/fallback6" 2>/dev/null || echo inherit)
+    lookup2=1
+    if [ "$mode" != inherit ] && ! secondary6_ready; then lookup2=0; fi
+    mask=0x20000000/0x30000000
+    snapshot=$(ip -6 rule show)
+    # Install the terminal verdict before removing a stale lookup. It also
+    # closes the interval between route withdrawal and the netifd event.
+    set -- pref 89 iif br-lan to 2000::/3 fwmark "$mask"
+    for verdict in prohibit main; do
+        case "$mode:$verdict" in block:prohibit|allow:main) wanted=1 ;; *) wanted=0 ;; esac
+        action=$verdict
+        [ "$verdict" != main ] || action='lookup main'
+        have=0
+        if printf '%s\n' "$snapshot" | grep '^89:' | grep -F "to 2000::/3 fwmark $mask iif br-lan" | grep -Eq " $action( |$)"; then have=1; fi
+        [ "$have" != "$wanted" ] || continue
+        if [ "$wanted" = 1 ]; then ip -6 rule add "$@" $action
+        else ip -6 rule del "$@" $action; fi
+    done
+    set -- pref 86 iif br-lan fwmark "$mask" table "$T"
+    if printf '%s\n' "$snapshot" | grep '^86:' | grep -F "fwmark $mask iif br-lan lookup $T" >/dev/null; then
+        [ "$lookup2" = 1 ] || ip -6 rule del "$@"
+    elif [ "$lookup2" = 1 ]; then ip -6 rule add "$@"; fi
+    case "$mode:$lookup2" in inherit:*) effective=inherit ;; *:1) effective=secondary ;; *) effective=$mode ;; esac
+    previous=$(cat "$R/route6-state" 2>/dev/null || :)
+    if [ "$effective" != "$previous" ]; then
+        if [ -n "$previous" ]; then "$L/ct-clean" clear6-secondary; fi
+        printf '%s\n' "$effective" > "$R/route6-state.new"; mv "$R/route6-state.new" "$R/route6-state"
+    fi
+}
+
+clear_route6() {
+    for action in prohibit 'lookup main'; do
+        ip -6 rule del pref 89 iif br-lan to 2000::/3 fwmark 0x20000000/0x30000000 $action 2>/dev/null || :
+    done
+    rm -f "$R/route6-state"
+}

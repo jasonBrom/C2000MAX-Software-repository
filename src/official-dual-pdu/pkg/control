@@ -1,0 +1,8 @@
+Package: luci-app-nradio-dual-pdu
+Version: 1.5.0-1
+Architecture: aarch64_cortex-a53
+Depends: libc
+Section: luci
+Priority: optional
+Maintainer: inst.
+Description: 双 PDU 分流 · C2000MAX 官方 2.3.9 / MT5700

@@ -1,0 +1,42 @@
+#!/bin/sh
+# Resolve the kmods directory at refresh time as SNAPSHOT kernel builds rotate.
+set -eu
+export LC_ALL=C
+apk=/usr/libexec/nradio-apk/apk
+config=/etc/nradio-apk-manager
+profile=${NR_APK_PROFILE:-$config/profile}
+read -r header < "$profile"
+case "$header" in
+    '# 39') preset=39; feeds=/usr/share/nradio-apk/39.list ;;
+    '# official') preset=official; feeds='/etc/apk/repositories /etc/apk/repositories.d/*.list' ;;
+    *) exec "$apk" --timeout 20 --progress=no update ;;
+esac
+# Follow only the preset's Filogic target feed. Custom profiles already provide all URLs.
+target=$(cat $feeds 2>/dev/null | sed -nE 's@^(https://downloads\.(openwrt|immortalwrt)\.org/[^[:space:]]+/targets/mediatek/filogic)/packages/packages\.adb[[:space:]]*$@\1@p' | head -1)
+saved="$config/kmods-$preset.list"
+if [ -z "$target" ]; then
+    NR_KMOD_URL='' "$apk" --timeout 20 --progress=no update
+    rm -f "$saved"; exit 0
+fi
+kernel=$(/usr/bin/apk --no-network query --from installed --fields version --format json -- kernel 2>/dev/null | jsonfilter -e '@[0].version')
+exact=$(printf '%s' "$kernel" | sed -nE 's/^([0-9.]+)~([0-9a-f]{32})-r([0-9]+)$/\1-\3-\2/p')
+fetch() { curl -fsSL --proto '=https' --connect-timeout 4 --max-time 15 "$@"; }
+if [ -n "$exact" ] && fetch -I "$target/kmods/$exact/packages.adb" >/dev/null 2>&1; then
+    abi="$exact"
+else
+    metadata=$(fetch "$target/profiles.json") || metadata=''
+    field() { printf '%s' "$metadata" | jsonfilter -e "@.linux_kernel.$1" 2>/dev/null || :; }
+    abi="$(field version)-$(field release)-$(field vermagic)"
+fi
+if printf '%s\n' "$abi" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+-[0-9]+-[0-9a-f]{32}$'; then
+    url="$target/kmods/$abi/packages.adb"
+elif [ -s "$saved" ]; then
+    read -r url < "$saved"
+else
+    echo '未能解析上游内核模块目录，请重新刷新索引。'; exit 1
+fi
+NR_KMOD_URL="$url" "$apk" --timeout 20 --progress=no update
+mkdir -p "$config"
+if [ ! -f "$saved" ] || [ "$(cat "$saved")" != "$url" ]; then
+    printf '%s\n' "$url" > "$saved.new" && mv "$saved.new" "$saved"
+fi

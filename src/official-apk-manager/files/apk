@@ -1,0 +1,32 @@
+#!/bin/sh
+set -eu
+profile=${NR_APK_PROFILE:-/etc/nradio-apk-manager/profile}
+mode=
+if [ -f "$profile" ]; then IFS= read -r mode < "$profile"; fi
+case "$mode" in
+    '# 39') set -- --repositories-file /usr/share/nradio-apk/39.list "$@" ;;
+    '# custom') set -- --repositories-file "$profile" "$@" ;;
+    '# official'|'') ;;
+    *) echo '软件源设置损坏，请重新选择软件源。' >&2; exit 1 ;;
+esac
+case "$mode" in
+    '# custom') [ -n "${NR_STORE_DIR:-}" ] || exec /usr/bin/apk "$@" ;;
+esac
+case "$mode" in
+    '# official'|'# 39'|'# custom')
+        file="/etc/nradio-apk-manager/kmods-${mode#\# }.list"
+        url=${NR_KMOD_URL-}
+        if [ "${NR_KMOD_URL+x}" != x ] && [ -s "$file" ]; then read -r url < "$file"; fi
+        if [ -n "$url" ]; then set -- --repository "$url" "$@"; fi
+        feed=/usr/share/nradio-apk/modules
+        trust=/etc/apk/keys
+        if [ "$mode" = '# 39' ]; then trust=/usr/share/nradio-apk/keys39; fi
+        keys=$(mktemp -d /tmp/nradio-apk-keys.XXXXXX)
+        trap 'rm -f "$keys"/*.pem; rmdir "$keys"' EXIT
+        for pem in "$trust"/*.pem; do [ ! -f "$pem" ] || cp "$pem" "$keys/"; done
+        cp "$feed/inst-apk-manager-public.pem" "$keys/"
+        if [ -n "${NR_STORE_DIR:-}" ]; then set -- --repository "$NR_STORE_DIR/packages.adb" "$@"; fi
+        /usr/bin/apk --keys-dir "$keys" --repository "$feed/packages.adb" --repository /usr/share/nradio-apk/compat/packages.adb "$@"
+        exit $? ;;
+esac
+exec /usr/bin/apk "$@"

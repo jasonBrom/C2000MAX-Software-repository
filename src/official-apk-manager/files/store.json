@@ -1,0 +1,30 @@
+[
+  {
+    "pkg": "luci-app-nradio-dual-pdu",
+    "title": "双 PDU 分流",
+    "logo": "/luci-static/nrpackages/dual-pdu.png",
+    "version": "1.6.4-r4",
+    "description": "按设备、域名和 IP 分配两路蜂窝流量。安装包和 ip-full 已随管理器提供，可离线安装。",
+    "removeNotice": "卸载将关闭第二路、恢复由插件管理的设置并删除分流规则。ip-full 将保留。",
+    "publisher": "inst.",
+    "bundled": true,
+    "url": "https://github.com/jasonBrom/C2000MAX-Software-repository/releases/download/dual-pdu-1.6.4-r4/luci-app-nradio-dual-pdu-1.6.4-r4.apk",
+    "sha256": "5ee63baa2954ddacce9217d6c15aa24cca9199690545ae4c6ee3fb852beade16",
+    "identity": "Q17oHP//5y3UIjIRufQgRoVqFA5Yk=",
+    "route": "nradioadv/network/nrdual"
+  },
+  {
+    "pkg": "luci-app-openclash",
+    "title": "OpenClash",
+    "logo": "/luci-static/nrpackages/openclash.png",
+    "version": "0.48.002",
+    "description": "管理代理订阅、运行模式与分流规则。",
+    "removeNotice": "OpenClash 的卸载脚本会删除 /etc/openclash 和 /etc/config/openclash，包括订阅、配置文件和核心。需要保留时，请先在 OpenClash 中备份。",
+    "publisher": "vernesong",
+    "url": "https://github.com/vernesong/OpenClash/releases/download/v0.48.002/luci-app-openclash-0.48.002.apk",
+    "assetApi": "https://api.github.com/repos/vernesong/OpenClash/releases/assets/632552316",
+    "sha256": "f7ebbd43f9be15c5e6df26e5d0c03d50d0bb8f7fa4cc0d2c2bf048b08c0b155b",
+    "identity": "Q17of+bUPlUpKgTrJWS7E4PueADqM=",
+    "route": "admin/services/openclash"
+  }
+]
