@@ -1,54 +1,142 @@
 <%+header%>
-<link rel="stylesheet" href="/luci-static/nrpackages/style.css?v=@APK_VERSION@">
-<link rel="stylesheet" href="/luci-static/nrpackages/downloads.css?v=@APK_VERSION@">
-<section id="nrpackages" data-url="<%=url('nradioadv','system','nrpackages')%>" data-root="<%=url()%>" data-token="<%=token%>">
-  <div class="pk-head">
-    <img src="/luci-static/nradio/images/icon/nrpackages.png" width="56" height="56" alt="">
-    <div class="pk-heading"><h1>软件包管理</h1><p id="pk-storage"></p></div>
-    <div class="pk-actions"><button id="pk-manage" type="button">管理软件源</button><button class="pk-primary" id="pk-update" type="button">刷新索引</button></div>
+<link rel="stylesheet" href="/luci-static/nrpackages/daisyui.css?v=@APK_VERSION@">
+<section id="nrpackages" class="nr:font-sans nr:text-[14px] nr:leading-[1.55] nr:text-left nr:text-base-content
+      nr:[&_*]:box-border nr:[&_[hidden]]:hidden! nr:[&_:focus-visible]:outline-2
+      nr:[&_:focus-visible]:outline-primary nr:[&_:focus-visible]:outline-offset-2 nr:box-border
+      nr:w-[calc(100%-24px)] nr:max-w-[1040px] nr:mx-auto nr:mt-[18px] nr:mb-[28px] nr:rounded-[12px]
+      nr:border nr:border-solid nr:border-base-300 nr:bg-base-100 nr:px-[30px] nr:pt-[26px]
+      nr:pb-[16px] nr:max-md:w-[calc(100%-12px)] nr:max-md:my-[8px] nr:max-md:p-[15px]
+      nr:[&_p]:text-left nr:[&_small]:text-[12px] nr:[&_summary]:cursor-pointer
+      nr:[&_summary]:text-primary nr:[&_a]:underline-offset-2 nr:[&_.pk-btn]:inline-flex!
+      nr:[&_.pk-btn]:items-center! nr:[&_.pk-btn]:justify-center! nr:[&_.pk-btn]:min-h-[36px]!
+      nr:[&_.pk-btn]:h-auto! nr:[&_.pk-btn]:px-[12px]! nr:[&_.pk-btn]:py-[6px]!
+      nr:[&_.pk-btn]:text-[13px]! nr:[&_.pk-btn]:leading-[1.4]! nr:[&_.pk-btn]:font-medium!
+      nr:[&_.pk-btn]:no-underline! nr:[&_.pk-btn]:transition-none! nr:[&_.pk-btn]:border!
+      nr:[&_.pk-btn]:border-solid! nr:[&_.pk-btn]:rounded-[6px]! nr:[&_.pk-btn]:bg-(--btn-bg)!
+      nr:[&_.pk-btn]:text-(color:--btn-fg)! nr:[&_.pk-btn]:border-(--btn-border)!
+      nr:[&_.pk-btn]:shadow-none! nr:[&_.pk-btn:disabled]:opacity-55!
+      nr:[&_.pk-btn:disabled]:cursor-default! nr:[&_.pk-btn:focus-visible]:outline-2! nr-ui" data-theme="nr-light" data-url="<%=url('nradioadv','system','nrpackages')%>" data-root="<%=url()%>" data-token="<%=token%>">
+  <div class="nr:flex nr:items-center nr:flex-wrap nr:gap-[13px] nr:mb-[22px] nr:max-md:gap-[10px]
+      nr:max-md:mb-[14px] pk-head">
+    <img class="nr:hue-rotate-[55deg] nr:saturate-75" src="/luci-static/nradio/images/icon/nrpackages.png" width="46" height="46" alt="">
+    <div class="nr:min-w-0 nr:flex-1 nr:max-md:basis-[calc(100%-60px)] pk-heading"><h1 class="nr:m-0 nr:p-0 nr:border-0 nr:text-[25px] nr:max-md:text-[22px] nr:leading-tight nr:font-semibold
+      nr:text-base-content">软件包管理</h1><p class="nr:text-[12px] nr:text-base-content/75 nr:mt-[4px] nr:wrap-anywhere" id="pk-storage"></p></div>
+    <div class="nr:flex nr:flex-wrap nr:items-center nr:gap-[6px] pk-actions"><button id="pk-manage" type="button" class="pk-btn nr:btn nr:btn-sm">管理软件源</button><button id="pk-update" type="button" class="pk-btn nr:btn nr:btn-sm">刷新索引</button></div>
   </div>
-  <div id="pk-task" class="pk-status" role="status" hidden><span class="pk-dot"></span><span id="pk-task-title"></span><button id="pk-details" class="pk-link" type="button">查看日志</button></div>
-  <div id="pk-progress" class="nr-progress" hidden></div>
-  <p id="pk-notice" role="alert"></p>
-  <section class="pk-library" aria-label="软件包列表">
-    <div class="pk-toolbar">
-      <div id="pk-scope" role="group" aria-label="软件包范围"><button type="button" data-scope="store" aria-pressed="false">软件商店</button><button type="button" data-scope="repositories" aria-pressed="true">可用软件包</button><button type="button" data-scope="installed" aria-pressed="false">已安装</button></div>
-      <button type="button" id="pk-cdn" class="nr-provider" aria-label="选择下载提供商" aria-haspopup="dialog" hidden>选择下载提供商</button>
-      <form id="pk-search"><input id="pk-query" type="search" maxlength="128" aria-label="搜索包名" placeholder="输入软件包名称"><button type="submit">搜索</button></form>
+  <div id="pk-scope" class="nr:flex nr:flex-nowrap nr:gap-[22px] nr:border-0 nr:border-b nr:border-solid nr:border-base-300 nr:tabs" role="tablist" aria-label="软件包范围">
+    <button class="nr:text-[14px]! nr:min-h-[40px] nr:h-auto nr:px-[2px] nr:pb-[8px] nr:rounded-none nr:border-0
+      nr:border-b-2 nr:border-solid nr:border-transparent nr:bg-transparent nr:text-base-content/75
+      nr:text-[14px] nr:aria-selected:font-bold nr:aria-selected:text-primary
+      nr:aria-selected:border-primary nr:tab" type="button" id="pk-tab-store" role="tab" aria-controls="pk-library" data-scope="store" aria-selected="false" tabindex="-1">软件商店</button>
+    <button class="nr:text-[14px]! nr:min-h-[40px] nr:h-auto nr:px-[2px] nr:pb-[8px] nr:rounded-none nr:border-0
+      nr:border-b-2 nr:border-solid nr:border-transparent nr:bg-transparent nr:text-base-content/75
+      nr:text-[14px] nr:aria-selected:font-bold nr:aria-selected:text-primary
+      nr:aria-selected:border-primary nr:tab" type="button" id="pk-tab-repositories" role="tab" aria-controls="pk-library" data-scope="repositories" aria-selected="true">可用软件包</button>
+    <button class="nr:text-[14px]! nr:min-h-[40px] nr:h-auto nr:px-[2px] nr:pb-[8px] nr:rounded-none nr:border-0
+      nr:border-b-2 nr:border-solid nr:border-transparent nr:bg-transparent nr:text-base-content/75
+      nr:text-[14px] nr:aria-selected:font-bold nr:aria-selected:text-primary
+      nr:aria-selected:border-primary nr:tab" type="button" id="pk-tab-installed" role="tab" aria-controls="pk-library" data-scope="installed" aria-selected="false" tabindex="-1">已安装</button>
+  </div>
+  <div id="pk-task" class="nr:flex nr:items-center nr:gap-[8px] nr:mt-[12px] nr:px-[10px] nr:py-[6px] nr:bg-base-200
+      nr:text-primary nr:rounded-md nr:data-[state=error]:text-error pk-status" role="status" hidden><span class="nr:block nr:size-[6px] nr:shrink-0 nr:rounded-full nr:bg-current pk-dot"></span><span id="pk-task-title"></span><button id="pk-details" class="nr:ml-auto pk-link" type="button">查看日志</button></div>
+  <div id="pk-progress" class="nr:grid nr:gap-[5px] nr:my-[8px] nr:text-[12px] nr:text-base-content/75 nr-progress" hidden></div>
+  <p class="nr:text-error nr:wrap-anywhere nr:whitespace-pre-wrap nr:empty:hidden" id="pk-notice" role="alert"></p>
+  <section id="pk-library" role="tabpanel" aria-labelledby="pk-tab-repositories">
+    <div class="nr:flex nr:flex-wrap nr:justify-between nr:items-center nr:gap-[10px] nr:py-[16px]
+      nr:max-md:py-[12px] nr:border-0 nr:border-b nr:border-solid nr:border-base-300 pk-toolbar">
+      <form class="nr:flex nr:gap-[6px] nr:items-center nr:m-0 nr:max-w-full nr:max-md:w-full" id="pk-search" role="search"><input class="nr:min-w-0 nr:w-[240px] nr:h-[36px]! nr:px-[10px]! nr:text-[14px]! nr:bg-base-100
+      nr:text-base-content nr:border-base-300 nr:max-md:flex-1 nr:input nr:input-sm" id="pk-query" type="search" maxlength="128" aria-label="搜索包名" placeholder="输入软件包名称"><button class="pk-btn nr:btn nr:btn-sm" type="submit">搜索</button></form>
+      <button type="button" id="pk-cdn" class="nr:flex nr:gap-[8px] nr:text-left nr:min-w-0 nr:py-[5px] nr:after:content-['▾']
+      nr:after:text-base-content/70 pk-btn nr:btn nr:btn-sm nr-provider" aria-label="选择下载提供商" aria-haspopup="dialog" hidden>选择下载提供商</button>
     </div>
-    <div id="pk-store-status" class="pk-buttons" role="status" hidden></div>
     <div id="pk-result" aria-live="polite"></div>
-    <div class="pk-pager"><span id="pk-count"></span><div><button id="pk-prev" type="button" disabled>上一页</button><button id="pk-next" type="button" disabled>下一页</button></div></div>
+    <div class="nr:flex nr:justify-between nr:items-center nr:flex-wrap nr:pt-[12px] nr:gap-[8px]
+      nr:[&>div]:flex nr:[&>div]:gap-[6px] nr:text-[12px] nr:text-base-content/75 pk-pager"><span id="pk-count"></span><div><button class="pk-btn nr:btn nr:btn-sm" id="pk-prev" type="button" disabled>上一页</button><button class="pk-btn nr:btn nr:btn-sm" id="pk-next" type="button" disabled>下一页</button></div></div>
+    <div id="pk-store-status" class="nr:flex nr:flex-wrap nr:items-center nr:gap-[6px] nr:mt-[4px] nr:text-[12px]
+      nr:text-base-content/75 pk-buttons" role="status" hidden></div>
   </section>
-  <dialog id="pk-providers" aria-labelledby="pk-cdn-title"><h2 id="pk-cdn-title">下载提供商</h2><p class="pk-muted">延迟由路由器实测，包含建立 HTTPS 连接至收到首字节的时间。</p><div class="nr-options"></div><p role="alert" class="pk-error"></p><form method="dialog" class="pk-foot"><button>关闭</button></form></dialog>
-  <dialog id="pk-source" aria-labelledby="pk-source-title">
-    <h2 id="pk-source-title">选择默认软件源</h2><p class="pk-muted">所选软件源用于此插件的查询和安装。</p>
-    <fieldset id="pk-choices"><legend class="pk-sr">默认软件源</legend>
-      <label><input type="radio" name="pk-source" value="official"><span><b>原厂软件源</b><small>跟随设备当前的 OpenWrt 配置</small></span></label>
-      <label><input type="radio" name="pk-source" value="39"><span><b>imm软件源</b><small>ImmortalWrt 25.12 · mediatek/filogic</small></span></label>
-      <label><input type="radio" name="pk-source" value="custom"><span><b>自定义软件源</b><small>手动添加、编辑或移除索引地址</small></span></label>
-    </fieldset>
-    <details id="pk-addresses"><summary>查看源地址</summary><ul id="pk-feeds"></ul></details>
-    <div id="pk-editor" hidden><label for="pk-urls">索引地址 <small>每行一个</small></label>
-      <textarea id="pk-urls" rows="4" maxlength="4096" spellcheck="false" placeholder="https://example.org/packages/packages.adb"></textarea>
-      <small>支持使用设备已信任签名的 HTTP / HTTPS 软件源。</small></div>
-    <p id="pk-source-error" class="pk-error" role="alert"></p>
-    <button id="pk-source-log" class="pk-link" type="button" hidden>查看失败日志</button>
-    <div class="pk-foot"><button id="pk-source-cancel" type="button">取消</button><button id="pk-choose" type="button" class="pk-primary">下一步</button></div>
+  <dialog class="nr:modal nr:fixed nr:inset-0 nr:m-0 nr:p-0 nr:max-w-none nr:max-h-none nr:w-full nr:h-full
+      nr:bg-transparent nr:border-0 nr:backdrop:bg-black/55" id="pk-providers" aria-labelledby="pk-cdn-title">
+    <div class="nr:modal-box nr:w-[min(460px,calc(100vw-32px))] nr:max-h-[calc(100dvh-32px)] nr:bg-base-100
+      nr:text-base-content nr:rounded-[12px] nr:border nr:border-solid nr:border-base-300 nr:p-[22px]
+      nr:max-md:p-[16px] nr:text-left nr:[&>p]:my-[8px] nr:[&>p]:wrap-anywhere"><h2 class="nr:m-0 nr:p-0 nr:border-0 nr:text-[19px] nr:leading-snug nr:font-semibold nr:text-base-content
+      nr:wrap-anywhere" id="pk-cdn-title">下载提供商</h2><p class="nr:text-[12px] nr:text-base-content/75 pk-muted">延迟由路由器实测，包含建立 HTTPS 连接至收到首字节的时间。</p><div class="nr:grid nr:gap-[7px] nr:my-[14px] nr-options"></div><p role="alert" class="nr:text-error nr:wrap-anywhere nr:whitespace-pre-wrap nr:empty:hidden pk-error"></p><form method="dialog" class="nr:modal-action nr:flex nr:flex-wrap nr:justify-end nr:items-center nr:gap-[7px] nr:pt-[14px]
+      nr:mt-[16px] nr:border-0 nr:border-t nr:border-solid nr:border-base-300 pk-foot"><button class="pk-btn nr:btn nr:btn-sm">关闭</button></form></div>
   </dialog>
-  <dialog id="pk-risk" aria-labelledby="pk-risk-title">
-    <div class="pk-warning" aria-hidden="true">!</div><h2 id="pk-risk-title">安装软件包的风险</h2><p id="pk-risk-source" class="pk-muted"></p>
+  <dialog class="nr:modal nr:fixed nr:inset-0 nr:m-0 nr:p-0 nr:max-w-none nr:max-h-none nr:w-full nr:h-full
+      nr:bg-transparent nr:border-0 nr:backdrop:bg-black/55" id="pk-source" aria-labelledby="pk-source-title">
+    <div class="nr:modal-box nr:w-[min(460px,calc(100vw-32px))] nr:max-h-[calc(100dvh-32px)] nr:bg-base-100
+      nr:text-base-content nr:rounded-[12px] nr:border nr:border-solid nr:border-base-300 nr:p-[22px]
+      nr:max-md:p-[16px] nr:text-left nr:[&>p]:my-[8px] nr:[&>p]:wrap-anywhere">
+    <h2 class="nr:m-0 nr:p-0 nr:border-0 nr:text-[19px] nr:leading-snug nr:font-semibold nr:text-base-content
+      nr:wrap-anywhere" id="pk-source-title">选择默认软件源</h2><p class="nr:text-[12px] nr:text-base-content/75 pk-muted">所选软件源用于此插件的查询和安装。</p>
+    <fieldset class="nr:grid nr:gap-[7px] nr:my-[12px] nr:border-0 nr:p-0 nr:[&_small]:block" id="pk-choices"><legend class="nr:sr-only pk-sr">默认软件源</legend>
+      <label class="nr:flex nr:gap-[10px] nr:items-center nr:p-[10px] nr:m-0 nr:rounded-md nr:border nr:border-solid
+      nr:border-base-300 nr:cursor-pointer nr:has-checked:border-primary nr:has-checked:bg-base-200"><input class="nr:size-[17px] nr:static nr:m-0 nr:shrink-0 nr:text-primary nr:radio nr:radio-sm" type="radio" name="pk-source" value="official"><span><b>原厂软件源</b><small>跟随设备当前的 OpenWrt 配置</small></span></label>
+      <label class="nr:flex nr:gap-[10px] nr:items-center nr:p-[10px] nr:m-0 nr:rounded-md nr:border nr:border-solid
+      nr:border-base-300 nr:cursor-pointer nr:has-checked:border-primary nr:has-checked:bg-base-200"><input class="nr:size-[17px] nr:static nr:m-0 nr:shrink-0 nr:text-primary nr:radio nr:radio-sm" type="radio" name="pk-source" value="39"><span><b>imm软件源</b><small>ImmortalWrt 25.12 · mediatek/filogic</small></span></label>
+      <label class="nr:flex nr:gap-[10px] nr:items-center nr:p-[10px] nr:m-0 nr:rounded-md nr:border nr:border-solid
+      nr:border-base-300 nr:cursor-pointer nr:has-checked:border-primary nr:has-checked:bg-base-200"><input class="nr:size-[17px] nr:static nr:m-0 nr:shrink-0 nr:text-primary nr:radio nr:radio-sm" type="radio" name="pk-source" value="custom"><span><b>自定义软件源</b><small>手动添加、编辑或移除索引地址</small></span></label>
+    </fieldset>
+    <details id="pk-addresses"><summary>查看源地址</summary><ul class="nr:pl-[18px] nr:my-[6px] nr:font-mono nr:text-[12px] nr:wrap-anywhere" id="pk-feeds"></ul></details>
+    <div id="pk-editor" hidden><label for="pk-urls">索引地址 <small>每行一个</small></label>
+      <textarea class="nr:block nr:w-full nr:my-[6px] nr:p-[8px] nr:font-mono nr:text-[12px] nr:bg-base-100
+      nr:text-base-content nr:textarea" id="pk-urls" rows="4" maxlength="4096" spellcheck="false" placeholder="https://example.org/packages/packages.adb"></textarea>
+      <small>支持使用设备已信任签名的 HTTP / HTTPS 软件源。</small></div>
+    <p id="pk-source-error" class="nr:text-error nr:wrap-anywhere nr:whitespace-pre-wrap nr:empty:hidden pk-error" role="alert"></p>
+    <button id="pk-source-log" class="nr:btn nr:btn-link nr:btn-sm nr:min-h-[30px] nr:px-[3px] nr:text-inherit pk-link" type="button" hidden>查看失败日志</button>
+    <div class="nr:modal-action nr:flex nr:flex-wrap nr:justify-end nr:items-center nr:gap-[7px] nr:pt-[14px]
+      nr:mt-[16px] nr:border-0 nr:border-t nr:border-solid nr:border-base-300 pk-foot"><button class="pk-btn nr:btn nr:btn-sm" id="pk-source-cancel" type="button">取消</button><button id="pk-choose" type="button" class="pk-btn nr:btn nr:btn-sm nr:btn-primary">下一步</button></div>
+  </div>
+  </dialog>
+  <dialog class="nr:modal nr:fixed nr:inset-0 nr:m-0 nr:p-0 nr:max-w-none nr:max-h-none nr:w-full nr:h-full
+      nr:bg-transparent nr:border-0 nr:backdrop:bg-black/55" id="pk-risk" aria-labelledby="pk-risk-title">
+    <div class="nr:modal-box nr:w-[min(460px,calc(100vw-32px))] nr:max-h-[calc(100dvh-32px)] nr:bg-base-100
+      nr:text-base-content nr:rounded-[12px] nr:border nr:border-solid nr:border-base-300 nr:p-[22px]
+      nr:max-md:p-[16px] nr:text-left nr:[&>p]:my-[8px] nr:[&>p]:wrap-anywhere">
+    <div class="nr:grid nr:place-items-center nr:mb-[9px] nr:size-[27px] nr:rounded-full nr:border
+      nr:border-solid nr:border-current nr:text-error nr:font-bold pk-warning" aria-hidden="true">!</div><h2 class="nr:m-0 nr:p-0 nr:border-0 nr:text-[19px] nr:leading-snug nr:font-semibold nr:text-base-content
+      nr:wrap-anywhere" id="pk-risk-title">安装软件包的风险</h2><p id="pk-risk-source" class="nr:text-[12px] nr:text-base-content/75 pk-muted"></p>
     <p><b>内核模块必须匹配当前内核 ABI。</b> 即使同为 25.12，其他固件的 <code>kmod-*</code> 也可能与本机不兼容，导致网络驱动失效、设备掉线或无法启动。</p>
     <p>切换源后请先核对版本和依赖，再安装软件包。系统组件出错时，可能需要通过恢复模式重新刷机。</p>
-    <div class="pk-foot"><button id="pk-risk-back" type="button" disabled>返回</button><button id="pk-accept" type="button" class="pk-primary" disabled>请阅读 7 秒</button></div>
+    <div class="nr:modal-action nr:flex nr:flex-wrap nr:justify-end nr:items-center nr:gap-[7px] nr:pt-[14px]
+      nr:mt-[16px] nr:border-0 nr:border-t nr:border-solid nr:border-base-300 pk-foot"><button class="pk-btn nr:btn nr:btn-sm" id="pk-risk-back" type="button" disabled>返回</button><button id="pk-accept" type="button" class="pk-btn nr:btn nr:btn-sm nr:btn-primary" disabled>请阅读 7 秒</button></div>
+  </div>
   </dialog>
-  <dialog id="pk-confirm" aria-labelledby="pk-action"><h2 id="pk-action"></h2><p class="pk-muted">本次操作将执行以下变更。</p><pre id="pk-plan"></pre><div class="pk-foot"><button id="pk-cancel" type="button">取消</button><button class="pk-primary" id="pk-run" type="button">确认执行</button></div></dialog>
-  <dialog id="pk-history" aria-labelledby="pk-log-title"><h2 id="pk-log-title">任务日志</h2><pre id="pk-log"></pre><div class="pk-foot"><button id="pk-close-log" type="button">关闭</button></div></dialog>
-  <dialog id="pk-failure" aria-labelledby="pk-failure-title" aria-describedby="pk-failure-pkg pk-failure-summary">
-    <h2 id="pk-failure-title"></h2><p id="pk-failure-pkg" class="pk-muted"></p>
+  <dialog class="nr:modal nr:fixed nr:inset-0 nr:m-0 nr:p-0 nr:max-w-none nr:max-h-none nr:w-full nr:h-full
+      nr:bg-transparent nr:border-0 nr:backdrop:bg-black/55" id="pk-confirm" aria-labelledby="pk-action">
+    <div class="nr:modal-box nr:w-[min(460px,calc(100vw-32px))] nr:max-h-[calc(100dvh-32px)] nr:bg-base-100
+      nr:text-base-content nr:rounded-[12px] nr:border nr:border-solid nr:border-base-300 nr:p-[22px]
+      nr:max-md:p-[16px] nr:text-left nr:[&>p]:my-[8px] nr:[&>p]:wrap-anywhere"><h2 class="nr:m-0 nr:p-0 nr:border-0 nr:text-[19px] nr:leading-snug nr:font-semibold nr:text-base-content
+      nr:wrap-anywhere" id="pk-action"></h2><p class="nr:text-[12px] nr:text-base-content/75 pk-muted">本次操作将执行以下变更。</p><pre class="nr:bg-base-200 nr:text-base-content nr:border nr:border-solid nr:border-base-300 nr:rounded-md
+      nr:mt-[12px] nr:p-[12px] nr:max-h-[42vh] nr:overflow-auto nr:whitespace-pre-wrap
+      nr:wrap-anywhere nr:font-mono nr:text-[12px]" id="pk-plan"></pre><div class="nr:modal-action nr:flex nr:flex-wrap nr:justify-end nr:items-center nr:gap-[7px] nr:pt-[14px]
+      nr:mt-[16px] nr:border-0 nr:border-t nr:border-solid nr:border-base-300 pk-foot"><button class="pk-btn nr:btn nr:btn-sm" id="pk-cancel" type="button">取消</button><button class="pk-btn nr:btn nr:btn-sm nr:btn-primary" id="pk-run" type="button">确认执行</button></div></div>
+  </dialog>
+  <dialog class="nr:modal nr:fixed nr:inset-0 nr:m-0 nr:p-0 nr:max-w-none nr:max-h-none nr:w-full nr:h-full
+      nr:bg-transparent nr:border-0 nr:backdrop:bg-black/55" id="pk-history" aria-labelledby="pk-log-title">
+    <div class="nr:modal-box nr:w-[min(460px,calc(100vw-32px))] nr:max-h-[calc(100dvh-32px)] nr:bg-base-100
+      nr:text-base-content nr:rounded-[12px] nr:border nr:border-solid nr:border-base-300 nr:p-[22px]
+      nr:max-md:p-[16px] nr:text-left nr:[&>p]:my-[8px] nr:[&>p]:wrap-anywhere"><h2 class="nr:m-0 nr:p-0 nr:border-0 nr:text-[19px] nr:leading-snug nr:font-semibold nr:text-base-content
+      nr:wrap-anywhere" id="pk-log-title">任务日志</h2><pre class="nr:bg-base-200 nr:text-base-content nr:border nr:border-solid nr:border-base-300 nr:rounded-md
+      nr:mt-[12px] nr:p-[12px] nr:max-h-[42vh] nr:overflow-auto nr:whitespace-pre-wrap
+      nr:wrap-anywhere nr:font-mono nr:text-[12px]" id="pk-log"></pre><div class="nr:modal-action nr:flex nr:flex-wrap nr:justify-end nr:items-center nr:gap-[7px] nr:pt-[14px]
+      nr:mt-[16px] nr:border-0 nr:border-t nr:border-solid nr:border-base-300 pk-foot"><button class="pk-btn nr:btn nr:btn-sm" id="pk-close-log" type="button">关闭</button></div></div>
+  </dialog>
+  <dialog class="nr:modal nr:fixed nr:inset-0 nr:m-0 nr:p-0 nr:max-w-none nr:max-h-none nr:w-full nr:h-full
+      nr:bg-transparent nr:border-0 nr:backdrop:bg-black/55" id="pk-failure" aria-labelledby="pk-failure-title" aria-describedby="pk-failure-pkg pk-failure-summary">
+    <div class="nr:modal-box nr:w-[min(460px,calc(100vw-32px))] nr:max-h-[calc(100dvh-32px)] nr:bg-base-100
+      nr:text-base-content nr:rounded-[12px] nr:border nr:border-solid nr:border-base-300 nr:p-[22px]
+      nr:max-md:p-[16px] nr:text-left nr:[&>p]:my-[8px] nr:[&>p]:wrap-anywhere">
+    <h2 class="nr:m-0 nr:p-0 nr:border-0 nr:text-[19px] nr:leading-snug nr:font-semibold nr:text-base-content
+      nr:wrap-anywhere" id="pk-failure-title"></h2><p id="pk-failure-pkg" class="nr:text-[12px] nr:text-base-content/75 pk-muted"></p>
     <p id="pk-failure-summary"></p>
-    <details id="pk-failure-details"><summary>错误详情</summary><pre id="pk-failure-log"></pre></details>
-    <div class="pk-foot"><button id="pk-failure-close" type="button" class="pk-primary" autofocus>关闭</button></div>
+    <details class="nr:mt-[12px]" id="pk-failure-details"><summary>错误详情</summary><pre class="nr:bg-base-200 nr:text-base-content nr:border nr:border-solid nr:border-base-300 nr:rounded-md
+      nr:mt-[12px] nr:p-[12px] nr:max-h-[42vh] nr:overflow-auto nr:whitespace-pre-wrap
+      nr:wrap-anywhere nr:font-mono nr:text-[12px]" id="pk-failure-log"></pre></details>
+    <div class="nr:modal-action nr:flex nr:flex-wrap nr:justify-end nr:items-center nr:gap-[7px] nr:pt-[14px]
+      nr:mt-[16px] nr:border-0 nr:border-t nr:border-solid nr:border-base-300 pk-foot"><button id="pk-failure-close" type="button" class="pk-btn nr:btn nr:btn-sm nr:btn-primary" autofocus>关闭</button></div>
+  </div>
   </dialog>
 </section>
 <script src="/luci-static/nrpackages/downloads.js?v=@APK_VERSION@"></script>

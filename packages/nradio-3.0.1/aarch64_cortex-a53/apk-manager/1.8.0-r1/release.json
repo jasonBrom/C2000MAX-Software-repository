@@ -1,0 +1,11 @@
+{
+  "package": "luci-app-nradio-apk-manager",
+  "title": "软件包管理",
+  "signingKey": "inst-apk-manager-public.pem",
+  "sha256": "5daba52266b09e6a528fb49a23902ef7cd27cdd816188129d004f402375c1adf",
+  "changes": [
+    "软件包管理和软件商店采用本地 daisyUI 样式。浅色为纸白与墨蓝，深色为石墨灰与浅蓝。",
+    "商店、可用软件包和已安装支持键盘切换。移动端重排搜索、下载线路和应用操作，卸载预览使用单独的确认按钮。",
+    "OpenClash 配套内核开关和进度条使用相同配色，下载与更新流程沿用原有实现。"
+  ]
+}

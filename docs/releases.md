@@ -2,6 +2,8 @@
 
 ## 构建输入
 
+管理器使用随 APK 分发的 daisyUI 样式。修改页面、控件或主题后，在 `src/official-apk-manager/ui` 下运行 `npm ci` 和 `npm run build`，将生成的 `../files/daisyui.css` 与源码一起提交。路由器离线时也能加载界面。
+
 双 PDU 分流使用 MT7987 OpenWrt SDK、对应目标库、APK v3 工具及 SDK 中的 `package/custom/dual-pdp-smart/data` 地址库。构建示例：
 
 ```sh

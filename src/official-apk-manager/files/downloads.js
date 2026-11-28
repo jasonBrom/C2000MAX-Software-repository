@@ -9,7 +9,7 @@
   }
   function logo(p) {
     if(!p.logo) return [];
-    const img=element('img',null,'nr-provider-logo');
+    const img=element('img',null,'nr-provider-logo nr:size-[22px] nr:shrink-0 nr:object-contain nr:bg-white nr:rounded-[4px] nr:p-[2px]');
     img.src=asset+p.logo; img.alt=''; img.width=24; img.height=24;
     return [img];
   }
@@ -19,7 +19,7 @@
     if(host.hidden) return;
     let bar=host.querySelector('progress'), detail=host.querySelector('span');
     if(!bar) {
-      bar=element('progress'); bar.max=100;
+      bar=element('progress',null,'nr:progress nr:progress-primary nr:w-full nr:h-[5px]! nr:motion-reduce:animate-none'); bar.max=100;
       detail=element('span'); host.append(detail,bar);
     }
     const p=job.progress || {};
@@ -38,6 +38,13 @@
     bar.setAttribute('aria-label',label); detail.textContent=label;
   }
   function controls(root) {
+    // An embedded LuCI page follows the nearest painted vendor surface.
+    for(let surface=root.parentElement; surface; surface=surface.parentElement) {
+      const rgb=getComputedStyle(surface).backgroundColor.match(/[\d.]+/g);
+      if(!rgb || Number(rgb[3])===0) continue;
+      root.dataset.theme=.21*rgb[0]+.72*rgb[1]+.07*rgb[2]<120?'nr-dark':'nr-light';
+      break;
+    }
     let data, locked=false, saving=false, pendingCore=null;
     const latency=new Map(), probes=new Map();
     async function request(method,values={},post=false) {
@@ -81,8 +88,8 @@
     }
     function providerLine(p) {
       const name=element('strong',p.name), domain=element('small',p.domain);
-      const info=element('span',null,'nr-provider-host'); info.append(name,domain);
-      const delay=element('span','检测中…','nr-delay');
+      const info=element('span',null,'nr-provider-host nr:grid nr:min-w-0 nr:leading-tight nr:[&>strong]:text-[13px] nr:[&>small]:text-[12px] nr:[&>small]:font-normal nr:[&>small]:text-base-content/75'); info.append(name,domain);
+      const delay=element('span','检测中…','nr-delay nr:ml-auto nr:whitespace-nowrap nr:text-[12px] nr:font-normal nr:tabular-nums nr:text-base-content/75');
       delay.title='路由器 HTTPS 首字节延迟';measure(p).then(text=>{delay.textContent=text;});
       return [...logo(p),info,delay];
     }
@@ -90,7 +97,10 @@
       const btn=root.querySelector('#pk-cdn');
       if(!btn || btn.hidden || !data) return;
       const p=data.providers.find(p=>p.id===data.selected);
-      if(p) btn.replaceChildren(...providerLine(p));
+      if(p) {
+        btn.replaceChildren(...providerLine(p));
+        btn.setAttribute('aria-label','选择下载提供商，当前为 '+p.name);
+      }
     }
     function settings(value) {data=value;sync();chip();}
     async function refresh() {settings(await request('cdn'));}
@@ -111,7 +121,7 @@
         try {
           await refresh();
           const options=data.providers.map(p=>{
-            const option=element('button',null,'nr-provider');option.type='button';option.dataset.nrProvider=p.id;
+            const option=element('button',null,'nr-provider pk-btn nr:btn nr:btn-sm nr:flex nr:justify-start nr:items-center nr:gap-[10px] nr:min-h-[52px] nr:w-full nr:text-left nr:aria-pressed:outline-2 nr:aria-pressed:outline-primary');option.type='button';option.dataset.nrProvider=p.id;
             option.append(...providerLine(p));
             option.onclick=async()=>{try {await save('provider',p.id);dialog.close();} catch(e){err.textContent=e.message;}};
             return option;
@@ -122,12 +132,12 @@
       chip();
     }
     function core(host,start) {
-      const group=element('div',null,'nr-core-actions');
-      const run=element('button','一键下载 / 更新内核','nr-core-update');run.type='button';
-      const toggle=element('button',null,'nr-core-toggle');toggle.type='button';toggle.setAttribute('role','switch');
-      const track=element('span',null,'nr-switch-track');track.setAttribute('aria-hidden','true');
+      const group=element('div',null,'nr-core-actions nr:flex nr:items-center nr:flex-wrap nr:gap-x-[16px] nr:gap-y-[5px] nr:max-md:gap-x-[8px]');
+      const run=element('button','一键下载 / 更新内核','nr-core-update pk-btn nr:btn nr:btn-sm nr:max-md:px-[8px]!');run.type='button';
+      const toggle=element('button',null,'nr-core-toggle nr:group nr:inline-flex nr:items-center nr:gap-[5px] nr:min-h-[36px] nr:border-0 nr:p-0 nr:bg-transparent nr:text-base-content nr:text-[13px] nr:cursor-pointer nr:disabled:opacity-50');toggle.type='button';toggle.setAttribute('role','switch');
+      const track=element('span',null,"nr-switch-track nr:relative nr:inline-block nr:shrink-0 nr:w-[38px] nr:h-[22px] nr:rounded-full nr:bg-base-content/60 nr:group-aria-checked:bg-primary nr:after:content-[''] nr:after:absolute nr:after:size-[16px] nr:after:top-[3px] nr:after:left-[3px] nr:after:rounded-full nr:after:bg-base-100 nr:group-aria-checked:after:translate-x-[16px]");track.setAttribute('aria-hidden','true');
       toggle.append(...logo({logo:'edgeone.png'}),'EdgeOne 内核加速',track);
-      const error=element('span',null,'nr-core-error');error.setAttribute('role','alert');
+      const error=element('span',null,'nr-core-error nr:text-error nr:wrap-anywhere');error.setAttribute('role','alert');
       toggle.onclick=async()=>{const on=toggle.getAttribute('aria-checked')!=='true';error.textContent='';try {await save('clash',on?'on':'off');}catch(e){error.textContent=e.message;}};
       run.onclick=()=>{if(!run.disabled) start();};
       group.append(run,toggle);host.append(group,error);sync();

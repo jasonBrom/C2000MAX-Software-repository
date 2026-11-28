@@ -10,7 +10,7 @@ import subprocess
 import tempfile
 
 NAME = "luci-app-nradio-apk-manager"
-VERSION = "1.7.1-r1"
+VERSION = "1.8.0-r1"
 FILES = Path(__file__).resolve().parent / "files"
 
 
@@ -32,14 +32,14 @@ def build(sdk, output, key, adblock=False, kernel_feed=None, luci_feed=None, rel
             "view.htm": "usr/lib/lua/luci/view/nrpackages.htm",
             "page.js": "www/luci-static/nrpackages/page.js",
             "downloads.js": "www/luci-static/nrpackages/downloads.js",
-            "downloads.css": "www/luci-static/nrpackages/downloads.css",
+            "daisyui.css": "www/luci-static/nrpackages/daisyui.css",
+            "ui-licenses.txt": "usr/share/doc/nradio-apk-manager/ui-licenses.txt",
             "cloudflare.png": "www/luci-static/nrpackages/cloudflare.png",
             "edgeone.png": "www/luci-static/nrpackages/edgeone.png",
             "cdn.lua": "usr/lib/lua/luci/model/nradio_store_cdn.lua",
             "clash-core": "usr/libexec/nradio-apk/clash-core",
             "progress.sh": "usr/libexec/nradio-apk/progress.sh",
             "nr-edgeone": "www/cgi-bin/nr-edgeone",
-            "style.css": "www/luci-static/nrpackages/style.css",
             "transaction": "usr/libexec/nradio-apk/transaction",
             "refresh": "usr/libexec/nradio-apk/refresh",
             "apk": "usr/libexec/nradio-apk/apk",

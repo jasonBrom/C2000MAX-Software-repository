@@ -1,10 +1,6 @@
 (() => {
   'use strict';
   const root = document.getElementById('nrpackages');
-  // The vendor skin can differ from the browser's preferred color scheme.
-  const surface = root.closest('.main') || document.body;
-  const rgb = getComputedStyle(surface).backgroundColor.match(/[\d.]+/g);
-  if (rgb && rgb[3] !== '0' && .21*rgb[0]+.72*rgb[1]+.07*rgb[2] < 120) root.dataset.theme='dark';
   const el = id => document.getElementById('pk-' + id);
   const labels = {add: '安装', del: '卸载', upgrade: '更新', 'store-add':'安装', 'store-upgrade':'更新', 'store-del':'卸载', 'store-sync':'检查更新', 'core-update':'OpenClash 内核更新'};
   const profiles = {official:'原厂软件源', '39':'imm软件源', custom:'自定义软件源'};
@@ -47,7 +43,7 @@
     if(e.failedRead) {
       notice.dataset.failedRead=e.failedRead;
       notice.textContent='读取'+readNames[e.failedRead]+'失败（'+notice.textContent+'）。 ';
-      const retry=node('button','重新读取','pk-link');retry.type='button';
+      const retry=node('button','重新读取','pk-link nr:btn nr:btn-link nr:btn-sm');retry.type='button';
       retry.onclick=()=>location.reload();notice.append(retry);
     }
   }
@@ -79,13 +75,18 @@
     if (!el('failure').open) el('failure').showModal();
   }
   function action(parent, op, name, label=labels[op]) {
-    const b = node('button', label); b.type = 'button';
+    const remove = op === 'del' || op === 'store-del';
+    const b = node('button', label, remove ? 'pk-btn nr:btn nr:btn-sm nr:btn-ghost nr:text-base-content/75 nr:hover:text-error' : 'pk-btn nr:btn nr:btn-sm nr:btn-primary');
+    b.type = 'button';
     b.onclick = async () => {
       pending = true; buttons(); el('notice').textContent = '';
       try {
         const p = await api('preview', {op, pkg:name}, true);
         preview = {op, pkg:name, digest:p.digest};
         el('action').textContent = label + ' ' + name;
+        el('run').textContent = remove ? '确认卸载' : '确认执行';
+        el('run').classList.toggle('nr:btn-error', remove);
+        el('run').classList.toggle('nr:btn-primary', !remove);
         el('plan').textContent = p.plan; el('confirm').showModal();
       } catch (e) { showPackageFailure(labels[op]+'预览失败',name,e.message,b); }
       finally { pending = false; buttons(); }
@@ -97,7 +98,7 @@
     if(app.author) parts.push('作者 '+app.author);
     if(app.publisher && app.publisher!==app.author) parts.push('发布者 '+app.publisher);
     if(app.maintainer && ![app.author,app.publisher].includes(app.maintainer)) parts.push('维护者 '+app.maintainer);
-    const line=node('div',parts.join(' · '),'pk-meta');
+    const line=node('div',parts.join(' · '),'pk-meta nr:text-[12px] nr:text-base-content/75 nr:[&_a]:text-primary nr:[&_a]:underline');
     if(app.homepage) {
       let url;
       try { url=new URL(app.homepage); } catch {}
@@ -128,30 +129,30 @@
     const query=el('query').value.trim().toLowerCase();
     const matches=apps.filter(a=>[a.title,a.pkg,a.author,a.publisher].some(value=>value && value.toLowerCase().includes(query)));
     for(const app of matches) {
-      const card=node('article',null,'pk-row pk-app'), main=node('div',null,'pk-main');
+      const card=node('article',null,'pk-row pk-app nr:grid nr:grid-cols-[46px_minmax(0,1fr)_auto] nr:items-center nr:gap-x-[16px] nr:gap-y-[12px] nr:py-[21px] nr:border-0 nr:border-b nr:border-solid nr:border-base-300 nr:max-md:grid-cols-[38px_minmax(0,1fr)] nr:max-md:gap-[10px] nr:max-md:py-[16px] nr:[&>img]:self-start nr:[&>img]:size-[46px] nr:[&>img]:rounded-[9px] nr:[&>img]:object-contain nr:max-md:[&>img]:size-[38px] nr:max-md:[&>.pk-buttons]:col-start-2'), main=node('div',null,'pk-main nr:min-w-0 nr:wrap-anywhere nr:[&>strong]:font-mono nr:[&>strong]:text-[14px] nr:[&>h2]:border-0! nr:[&>h2]:m-0 nr:[&>h2]:p-0 nr:[&>h2]:text-[18px] nr:[&>h2]:font-semibold nr:[&>h2]:text-base-content');
       const icon=node('img');icon.src=app.logo || '/luci-static/nradio/images/icon/nrpackages.png';icon.alt='';icon.width=48;icon.height=48;card.append(icon);
       const version=!app.current?'版本 '+app.version:app.current===app.version?'已安装 '+app.current+(revision?' · 已是最新':''):
         '已安装 '+app.current+(app.upgradable?' → '+app.version:' · 仓库 '+app.version);
-      main.append(node('h2',app.title),node('p',app.description,'pk-desc'),node('div',version+(app.bundled && !app.current?' · 可离线安装':''),'pk-meta'));
+      main.append(node('h2',app.title),node('p',app.description,'pk-desc nr:mt-[4px] nr:text-[14px] nr:text-base-content'),node('div',version+(app.bundled && !app.current?' · 可离线安装':''),'pk-meta nr:text-[12px] nr:text-base-content/75 nr:[&_a]:text-primary nr:[&_a]:underline'));
       appendCredits(main,app);
       const available=app.status!=='maintenance';
-      if(!available) main.append(node('p','维护中 · '+app.maintenanceReason,'pk-meta'));
-      const controls=node('div',null,'pk-buttons');
+      if(!available) main.append(node('p','维护中 · '+app.maintenanceReason,'pk-meta nr:text-[12px] nr:text-base-content/75 nr:[&_a]:text-primary nr:[&_a]:underline'));
+      const controls=node('div',null,'pk-buttons nr:flex nr:flex-wrap nr:items-center nr:gap-[6px] nr:justify-end nr:max-md:justify-start');
       if(app.current){
-        const open=node('a','打开','pk-open');open.href=root.dataset.root.replace(/\/$/,'')+'/'+app.route;open.target='_top';controls.append(open);
+        const open=node('a','打开',available && app.upgradable ? 'pk-btn nr:btn nr:btn-sm' : 'pk-btn nr:btn nr:btn-sm nr:btn-primary');open.href=root.dataset.root.replace(/\/$/,'')+'/'+app.route;open.target='_top';controls.append(open);
         if(available && app.upgradable) action(controls,'store-upgrade',app.pkg,'更新至 '+app.version);
         if(app.managed){
-          const manage=node('a','前往原厂应用中心卸载','pk-open');manage.href=root.dataset.root.replace(/\/$/,'')+'/nradioadv/system/appcenter';manage.target='_top';controls.append(manage);
+          const manage=node('a','前往原厂应用中心卸载','pk-btn nr:btn nr:btn-sm nr:btn-ghost nr:text-base-content/75 nr:hover:text-error');manage.href=root.dataset.root.replace(/\/$/,'')+'/nradioadv/system/appcenter';manage.target='_top';controls.append(manage);
         } else action(controls,'store-del',app.pkg);
       }else if(available) action(controls,'store-add',app.pkg);
       card.append(main,controls);
       if(app.pkg==='luci-app-openclash' && app.current) {
-        const host=node('div',null,'nr-app-core');
+        const host=node('div',null,'nr-app-core nr:col-[2/-1] nr:max-md:col-[1/-1]');
         downloads.core(host,()=>start({op:'core-update'}));card.append(host);
       }
       frag.append(card);
     }
-    if(!matches.length) frag.append(node('p',query?'没有匹配的应用。':'当前清单暂无应用。','pk-empty'));
+    if(!matches.length) frag.append(node('p',query?'没有匹配的应用。':'当前清单暂无应用。','pk-empty nr:py-[24px] nr:text-base-content/75'));
     el('result').replaceChildren(frag);
     el('count').textContent=(revision?'仓库清单第 '+revision+' 版':'内置清单')+' · '+matches.length+' 个应用';
     buttons();
@@ -174,7 +175,7 @@
         return;
       }
       if (!settings?.mode) {
-        el('result').replaceChildren(node('p','选择默认软件源后即可查看软件包。','pk-empty'));
+        el('result').replaceChildren(node('p','选择默认软件源后即可查看软件包。','pk-empty nr:py-[24px] nr:text-base-content/75'));
         el('count').textContent=''; el('prev').disabled=el('next').disabled=true;
         return;
       }
@@ -183,7 +184,7 @@
       page=d.page; pages=d.pages;
       const frag = document.createDocumentFragment();
       for (const p of Array.isArray(d.items) ? d.items : []) {
-        const row = node('div', null, 'pk-row'), main=node('div',null,'pk-main'), controls=node('div',null,'pk-buttons');
+        const row = node('div', null, 'pk-row nr:grid nr:grid-cols-[minmax(0,1fr)_auto] nr:items-center nr:gap-x-[16px] nr:gap-y-[8px] nr:py-[16px] nr:border-0 nr:border-b nr:border-solid nr:border-base-300 nr:max-md:grid-cols-1'), main=node('div',null,'pk-main nr:min-w-0 nr:wrap-anywhere nr:[&>strong]:font-mono nr:[&>strong]:text-[14px] nr:[&>h2]:border-0! nr:[&>h2]:m-0 nr:[&>h2]:p-0 nr:[&>h2]:text-[18px] nr:[&>h2]:font-semibold nr:[&>h2]:text-base-content'), controls=node('div',null,'pk-buttons nr:flex nr:flex-wrap nr:items-center nr:gap-[6px] nr:justify-end nr:max-md:justify-start');
         main.append(node('strong',p.name));
         const meta=[];
         if (p.current) meta.push('已安装 '+p.current);
@@ -192,9 +193,9 @@
         if (p.kernel && settings.kernelPackage && p.kernel!==settings.kernelPackage)
           meta.push('模块 ABI 与本机不匹配（需要 '+p.kernel+'）');
         else if (p.kernel && p.kernel===settings.kernelPackage) meta.push('匹配本机内核 ABI');
-        main.append(node('div',meta.join(' · '),'pk-meta'),node('div',p.description || '','pk-desc'));
+        main.append(node('div',meta.join(' · '),'pk-meta nr:text-[12px] nr:text-base-content/75 nr:[&_a]:text-primary nr:[&_a]:underline'),node('div',p.description || '','pk-desc nr:mt-[4px] nr:text-[14px] nr:text-base-content'));
         if(p.name.startsWith('luci-app-')) appendCredits(main,p);
-        if (p.managed) controls.append(node('span','应用中心管理','pk-meta'));
+        if (p.managed) controls.append(node('span','应用中心管理','pk-meta nr:text-[12px] nr:text-base-content/75 nr:[&_a]:text-primary nr:[&_a]:underline'));
         else {
           if (!p.current && p.candidate) action(controls,'add',p.name);
           if (p.current && p.candidate && p.current !== p.candidate) action(controls,'upgrade',p.name);
@@ -202,7 +203,7 @@
         }
         row.append(main,controls); frag.append(row);
       }
-      if (!d.total) frag.append(node('p','没有匹配的软件包。可刷新索引或更改搜索条件。','pk-empty'));
+      if (!d.total) frag.append(node('p','没有匹配的软件包。可刷新索引或更改搜索条件。','pk-empty nr:py-[24px] nr:text-base-content/75'));
       el('result').replaceChildren(frag); el('count').textContent = d.total+' 个软件包 · 第 '+page+' / '+pages+' 页';
       el('prev').disabled = page <= 1; el('next').disabled = page >= pages; buttons();
     } catch(e) { if (seq === serial) error(e); }
@@ -289,11 +290,25 @@
     } finally { pending=false; buttons(); }
   }
   el('search').onsubmit=e=>{e.preventDefault();page=1;el('notice').textContent='';list();};
+  function markScope() {
+    for(const tab of el('scope').children) {
+      const current = tab.dataset.scope === scope;
+      tab.setAttribute('aria-selected', String(current));
+      tab.tabIndex = current ? 0 : -1;
+    }
+    el('library').setAttribute('aria-labelledby','pk-tab-'+scope);
+  }
+  el('scope').onkeydown=e=>{
+    const tabs=Array.from(el('scope').children), index=tabs.indexOf(e.target);
+    const next={ArrowRight:(index+1)%tabs.length, ArrowLeft:(index+tabs.length-1)%tabs.length, Home:0, End:tabs.length-1}[e.key];
+    if(index<0 || next===undefined) return;
+    e.preventDefault();tabs[next].focus();tabs[next].click();
+  };
   el('scope').onclick=e=>{
     const b=e.target.closest('[data-scope]'); if(!b || b.dataset.scope===scope) return;
     scope=b.dataset.scope; page=1; el('query').value=''; el('notice').textContent='';
     const u=new URL(location.href);u.searchParams.set('scope',scope);history.replaceState(null,'',u);
-    for(const item of el('scope').children) item.setAttribute('aria-pressed',String(item===b));
+    markScope();
     list();
   };
   el('prev').onclick=()=>{if(page>1){page--;list();}};
@@ -316,7 +331,7 @@
   const params=new URLSearchParams(location.search);
   if(params.get('scope')==='installed'||params.get('scope')==='store')scope=params.get('scope');
   if(params.get('q'))el('query').value=params.get('q').slice(0,128);
-  for(const item of el('scope').children)item.setAttribute('aria-pressed',String(item.dataset.scope===scope));
+  markScope();
   (async()=>{buttons(); await sources(); await poll(); if(active || !lastJob) await list();
     if(!settings.mode && !active && !el('source').open) openSources();
   })().catch(error);

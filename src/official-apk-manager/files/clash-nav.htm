@@ -4,21 +4,30 @@ try {
         localStorage.setItem('oc_guide_autostart', '0');
 } catch (_) {}
 </script>
-<nav class="nr-clash-nav" aria-label="OpenClash">
+<link rel="stylesheet" href="/luci-static/nrpackages/daisyui.css?v=@APK_VERSION@">
+<nav class="nr:flex nr:flex-wrap nr:gap-x-[10px] nr:mt-[8px] nr:mb-[14px] nr:border-0 nr:border-b
+      nr:border-solid nr:border-current/25 nr-clash-nav" aria-label="OpenClash">
 <% for _,tab in ipairs(tabs) do %>
-<a href="<%=url('admin','services','openclash',tab.key)%>"<% if tab.key==active then %> aria-current="page"<% end %>><%=pcdata(translate(tab.title))%></a>
+<a class="nr:block nr:px-[4px] nr:py-[9px] nr:text-inherit nr:no-underline nr:border-0 nr:border-b-2
+      nr:border-solid nr:border-transparent nr:aria-[current=page]:border-current
+      nr:aria-[current=page]:font-bold" href="<%=url('admin','services','openclash',tab.key)%>"<% if tab.key==active then %> aria-current="page"<% end %>><%=pcdata(translate(tab.title))%></a>
 <% end %>
 </nav>
-<style>
-.nr-clash-nav{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:8px 0 16px;padding:4px 0;border-bottom:1px solid #88959b55}
-.nr-clash-nav a{display:block;padding:8px 12px;color:inherit;text-decoration:none;border-radius:5px;line-height:1.4}
-.nr-clash-nav a:hover,.nr-clash-nav a:focus-visible{background:#82929424}
-.nr-clash-nav a[aria-current=page]{background:#207665;color:white;font-weight:600}
-</style>
 <% if active=="client" then %>
-<link rel="stylesheet" href="/luci-static/nrpackages/downloads.css?v=@APK_VERSION@">
-<section id="nr-clash-tools" aria-label="OpenClash 内核" data-url="<%=url('nradioadv','system','nrpackages')%>" data-token="<%=token%>">
-  <div class="nr-core-host"></div><div class="nr-progress" hidden></div><pre role="alert" hidden></pre>
+<section id="nr-clash-tools" class="nr:font-sans nr:text-[14px] nr:leading-[1.55] nr:text-left nr:text-base-content
+      nr:[&_*]:box-border nr:[&_[hidden]]:hidden! nr:[&_:focus-visible]:outline-2
+      nr:[&_:focus-visible]:outline-primary nr:[&_:focus-visible]:outline-offset-2 nr:py-[12px]
+      nr:px-[14px] nr:border nr:border-solid nr:border-base-300 nr:bg-base-100 nr:rounded-lg
+      nr:[&_.pk-btn]:inline-flex! nr:[&_.pk-btn]:items-center! nr:[&_.pk-btn]:justify-center!
+      nr:[&_.pk-btn]:min-h-[36px]! nr:[&_.pk-btn]:h-auto! nr:[&_.pk-btn]:px-[12px]!
+      nr:[&_.pk-btn]:py-[6px]! nr:[&_.pk-btn]:text-[13px]! nr:[&_.pk-btn]:leading-[1.4]!
+      nr:[&_.pk-btn]:font-medium! nr:[&_.pk-btn]:no-underline! nr:[&_.pk-btn]:transition-none!
+      nr:[&_.pk-btn]:border! nr:[&_.pk-btn]:border-solid! nr:[&_.pk-btn]:rounded-[6px]!
+      nr:[&_.pk-btn]:bg-(--btn-bg)! nr:[&_.pk-btn]:text-(color:--btn-fg)!
+      nr:[&_.pk-btn]:border-(--btn-border)! nr:[&_.pk-btn]:shadow-none!
+      nr:[&_.pk-btn:disabled]:opacity-55! nr:[&_.pk-btn:disabled]:cursor-default!
+      nr:[&_.pk-btn:focus-visible]:outline-2! nr-ui" data-theme="nr-light" aria-label="OpenClash 内核" data-url="<%=url('nradioadv','system','nrpackages')%>" data-token="<%=token%>">
+  <div class="nr-core-host"></div><div class="nr:grid nr:gap-[5px] nr:pt-[8px] nr:text-[12px] nr:text-base-content/75 nr-progress" hidden></div><pre class="nr:whitespace-pre-wrap nr:wrap-anywhere nr:max-h-[13em] nr:overflow-auto nr:text-error" role="alert" hidden></pre>
 </section>
 <script src="/luci-static/nrpackages/downloads.js?v=@APK_VERSION@"></script>
 <% end %>
