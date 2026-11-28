@@ -2,7 +2,7 @@
   "schema": 1,
   "firmware": "nradio-3.0.1",
   "architecture": "aarch64_cortex-a53",
-  "revision": 17,
+  "revision": 18,
   "manager": "1.9.9-r1",
   "apps": [
     {
@@ -49,7 +49,7 @@
       "sha256": "b6d76fd7764857560d687e86279878e15b549a22a4ccf358b9031e45a34bd28c",
       "route": "nradioadv/network/uuplugin",
       "status": "active",
-      "author": "Openwrt.org / Jason_Brom（39 适配） / 网易 UU（核心）",
+      "author": "Openwrt.org / inst. / 网易 UU（核心）",
       "homepage": "https://github.com/jasonBrom/immortalwrt-c2000-max/tree/4adc8966f766ece17b739d468b42ac301ec7fa0f/package/custom/luci-app-uugamebooster",
       "migrationSource": "C2000MAX 39 固件 · luci-app-uugamebooster 1.0-r18",
       "githubPath": "jasonBrom/C2000MAX-Software-repository/uu-gamebooster-1.1.1-r1/packages/nradio-3.0.1/aarch64_cortex-a53/uu-gamebooster/1.1.1-r1/luci-app-uugamebooster-1.1.1-r1.apk",

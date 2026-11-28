@@ -1,6 +1,6 @@
 # 网易 UU 游戏加速器 · C2000MAX 原厂版
 
-目标为 C2000MAX 原厂 `3.0.1.n0.c0`、内核 `6.12.94~af9a5436619ffd542068ed848a54b127-r1`。原插件为 Openwrt.org 的 LuCI 应用，Jason_Brom 维护 39 固件适配，游戏加速核心由网易提供。本目录从 39 的 `1.0-r18` 移植，沿用包名 `luci-app-uugamebooster`。[39 源码](https://github.com/jasonBrom/immortalwrt-c2000-max/tree/4adc8966f766ece17b739d468b42ac301ec7fa0f/package/custom/luci-app-uugamebooster) · [版权说明](NOTICE)
+目标为 C2000MAX 原厂 `3.0.1.n0.c0`、内核 `6.12.94~af9a5436619ffd542068ed848a54b127-r1`。原插件为 Openwrt.org 的 LuCI 应用，inst. 维护 39 固件适配，游戏加速核心由网易提供。本目录从 39 的 `1.0-r18` 移植，沿用包名 `luci-app-uugamebooster`。[39 源码](https://github.com/jasonBrom/immortalwrt-c2000-max/tree/4adc8966f766ece17b739d468b42ac301ec7fa0f/package/custom/luci-app-uugamebooster) · [版权说明](NOTICE)
 
 ## 安装和使用
 
