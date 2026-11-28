@@ -1,0 +1,10 @@
+{
+  "package": "luci-app-uugamebooster",
+  "title": "网易 UU 游戏加速器",
+  "signingKey": "inst-apk-manager-public.pem",
+  "sha256": "0a76ca3c87ed88b87ea87951965dd7e22c17b7119a942371bb30b3d76c11b32e",
+  "changes": [
+    "移植 39 固件的 UU 插件，使用原厂 fw3、iptables-legacy 和原厂 6.12.94 socket 匹配模块。",
+    "启用后从网易下载 OpenWrt ARM64 核心；停用或卸载会清理运行程序、转发规则并释放原厂加速锁。"
+  ]
+}

@@ -1,0 +1,5 @@
+#!/bin/sh
+set -eu
+module=luci.controller.nradio_adv.uuplugin
+hex=$(printf '%s' "$module" | hexdump -ve '1/1 "%02X"')
+rm -f /tmp/luci-indexcache "/tmp/luci-modulecache/$hex"

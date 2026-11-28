@@ -1,0 +1,592 @@
+#!/bin/sh
+# Stock port of the OpenWrt / Jason_Brom V39 launcher. Apache-2.0.
+umask 077
+RUNDIR=/tmp/uu
+PLATFORM=openwrt-aarch64
+PROG=$RUNDIR/uuplugin
+GUARDIAN=$RUNDIR/xuplugin-guardian
+HASH_MANIFEST=$RUNDIR/.bundle.sha256
+NETDEV_BASELINE=$RUNDIR/.netdev-before
+SYS_CLASS_NET=/sys/class/net
+PROC_ROOT=/proc
+LIB=/usr/libexec/uu-stock
+IP_FULL=$LIB/ip
+STATE_FILE=/tmp/uuplugin.state
+LOCK_FILE=/var/lock/uu-stock.lock
+STOCK_HOLD=/etc/uuplugin.stock-hold
+NATIVE_BLOCK=/var/run/mtkhnat/status
+archive=
+stage=
+LOCK_HELD=0
+
+state() {
+	printf '%s\n' "$1" > "$STATE_FILE"
+	command -v logger >/dev/null 2>&1 && logger -t uuplugin "$1"
+	return 0
+}
+
+lock_launcher() {
+	mkdir -p "${LOCK_FILE%/*}" || return 1
+	exec 9>"$LOCK_FILE" || return 1
+	flock -w "${1:-0}" 9 || return 1
+	LOCK_HELD=1
+}
+
+unlock_launcher() {
+	[ "$LOCK_HELD" = 1 ] || return 0
+	flock -u 9 >/dev/null 2>&1 || return 1
+	exec 9>&-
+	LOCK_HELD=0
+}
+
+sha256_file() {
+	sha256sum "$1" 2>/dev/null | awk '{ print $1 }'
+}
+
+normalize_download_url() {
+	local url type
+
+	url="$1"
+	type="$2"
+	case "$url" in
+		https://uurouter.gdl.netease.com/uuplugin/"$type"/*|\
+		https://uurouter.gdl04.netease.com/uuplugin/"$type"/*|\
+		https://uurouter-19.gdl.nieapps.com/uuplugin/"$type"/*)
+			printf '%s\n' "$url"
+			;;
+		http://uurouter.gdl.netease.com/uuplugin/"$type"/*|\
+		http://uurouter.gdl04.netease.com/uuplugin/"$type"/*|\
+		http://uurouter-19.gdl.nieapps.com/uuplugin/"$type"/*)
+			printf 'https://%s\n' "${url#http://}"
+			;;
+		*) return 1 ;;
+	esac
+}
+
+parse_official_api_response() {
+	local response type clean url tail md5 mirror
+
+	response="$1"
+	type="$2"
+	OFFICIAL_URL=''
+	OFFICIAL_MD5=''
+	OFFICIAL_MIRROR=''
+	case "$response" in
+		'{'*)
+			[ "$(jsonfilter -s "$response" -e '@.status')" = ok ] || return 1
+			url="$(jsonfilter -s "$response" -e '@.url')" || return 1
+			md5="$(jsonfilter -s "$response" -e '@.md5')" || return 1
+			mirror="$(jsonfilter -s "$response" -e '@.url_bak' 2>/dev/null)"
+			response="$url,$md5,$mirror"
+			;;
+	esac
+	clean="$(printf '%s' "$response" | tr -d '\r\n')"
+	[ "$response" = "$clean" ] || return 1
+
+	# The official API currently returns URL,MD5,mirror, with one empty
+	# trailing field.  Accept that documented empty field, while still
+	# rejecting a second trailing delimiter or any non-empty extra field.
+	case "$clean" in *,) clean="${clean%,}" ;; esac
+	[ -n "$clean" ] || return 1
+	url="${clean%%,*}"
+	tail="${clean#*,}"
+	[ "$tail" != "$clean" ] || return 1
+	md5="${tail%%,*}"
+	if [ "$md5" = "$tail" ]; then
+		mirror=''
+	else
+		mirror="${tail#*,}"
+		case "$mirror" in *,*) return 1 ;; esac
+	fi
+	url="$(normalize_download_url "$url" "$type")" || return 1
+	if [ -n "$mirror" ]; then
+		mirror="$(normalize_download_url "$mirror" "$type")" || return 1
+	fi
+	printf '%s' "$md5" | grep -Eq '^[0-9A-Fa-f]{32}$' || return 1
+	OFFICIAL_URL="$url"
+	OFFICIAL_MD5="$(printf '%s' "$md5" | tr 'A-F' 'a-f')"
+	OFFICIAL_MIRROR="$mirror"
+}
+
+archive_layout_valid() {
+	local file type actual expected
+
+	file="$1"
+	type="$2"
+	actual="$(tar -tzf "$file" 2>/dev/null |
+		sed 's#^\./##; /^$/d' | LC_ALL=C sort)" || return 1
+	case "$type" in
+		openwrt-aarch64)
+			expected="$(printf '%s\n' uu.conf uuplugin xtables-nft-multi \
+				xuplugin-guardian | LC_ALL=C sort)"
+			;;
+		*) return 1 ;;
+	esac
+	[ "$actual" = "$expected" ]
+}
+
+valid_stage_file() {
+	[ -f "$1" ] && [ ! -L "$1" ]
+}
+
+elf_hex_bytes() {
+	dd if="$1" bs=1 skip="$2" count="$3" 2>/dev/null |
+		hexdump -v -e '1/1 "%02x"'
+}
+
+valid_aarch64_elf() {
+	local magic class endian machine
+
+	valid_stage_file "$1" || return 1
+	command -v hexdump >/dev/null 2>&1 || return 1
+	magic="$(elf_hex_bytes "$1" 0 4)"
+	class="$(elf_hex_bytes "$1" 4 1)"
+	endian="$(elf_hex_bytes "$1" 5 1)"
+	machine="$(elf_hex_bytes "$1" 18 2)"
+	[ "$magic" = 7f454c46 ] && [ "$class" = 02 ] &&
+		[ "$endian" = 01 ] && [ "$machine" = b700 ]
+}
+
+download_url_to_file() {
+	local url type output effective
+
+	url="$1"
+	type="$2"
+	output="$3"
+	effective="$output.effective"
+	rm -f "$effective"
+	if ! curl -4 -fLsS --retry 2 --retry-all-errors --retry-delay 2 \
+		--connect-timeout 10 --max-time 180 --proto '=https' \
+		--proto-redir '=https' -w '%{url_effective}\n' \
+		-o "$output" "$url" > "$effective" 2>/dev/null 9>&-; then
+		rm -f "$output" "$effective"
+		return 1
+	fi
+	url="$(sed -n '1p' "$effective")"
+	rm -f "$effective"
+	normalize_download_url "$url" "$type" >/dev/null || {
+		rm -f "$output"
+		return 1
+	}
+}
+
+download_official_bundle() {
+	local type dest api_url response plugin_url plugin_md5 mirror
+	local actual_md5 actual_sha chosen_url
+
+	type="$1"
+	dest="$2"
+	api_url="https://router.uu.163.com/api/plugin?type=$type"
+	response="$(curl -4 -fLsS --retry 2 --retry-all-errors --retry-delay 2 \
+		--connect-timeout 10 --max-time 30 --proto '=https' \
+		-H 'Accept: text/plain' "$api_url" 2>/dev/null 9>&-)" || {
+		DOWNLOAD_FAILURE_STATE="网易官方 $type 核心 API 请求失败，30 秒后重试"
+		return 1
+	}
+	parse_official_api_response "$response" "$type" || {
+		DOWNLOAD_FAILURE_STATE="网易官方 $type 核心 API 返回格式校验失败，30 秒后重试"
+		return 1
+	}
+	plugin_url="$OFFICIAL_URL"
+	plugin_md5="$OFFICIAL_MD5"
+	mirror="$OFFICIAL_MIRROR"
+
+	archive="$stage/download.tar.gz"
+	chosen_url="$plugin_url"
+	if ! download_url_to_file "$plugin_url" "$type" "$archive"; then
+		[ -n "$mirror" ] || {
+			DOWNLOAD_FAILURE_STATE="网易官方 $type 核心下载失败，30 秒后重试"
+			return 1
+		}
+		chosen_url="$mirror"
+		download_url_to_file "$mirror" "$type" "$archive" || {
+			DOWNLOAD_FAILURE_STATE="网易官方 $type 核心及备用地址下载失败，30 秒后重试"
+			return 1
+		}
+	fi
+	actual_md5="$(md5sum "$archive" 2>/dev/null | awk '{ print $1 }')"
+	[ "$actual_md5" = "$plugin_md5" ] || {
+		DOWNLOAD_FAILURE_STATE="网易官方 $type 核心 MD5 校验失败，30 秒后重试"
+		return 1
+	}
+	archive_layout_valid "$archive" "$type" || {
+		DOWNLOAD_FAILURE_STATE="网易官方 $type 核心归档布局校验失败，30 秒后重试"
+		return 1
+	}
+
+	mkdir -p "$dest" || return 1
+	tar -tvzf "$archive" | awk 'substr($1,1,1)!="-" {bad=1} END{exit bad}' || return 1
+	tar -xzf "$archive" -C "$dest" || {
+		DOWNLOAD_FAILURE_STATE="网易官方 $type 核心解包失败，30 秒后重试"
+		return 1
+	}
+	valid_aarch64_elf "$dest/uuplugin" &&
+		valid_aarch64_elf "$dest/xuplugin-guardian" &&
+		valid_stage_file "$dest/uu.conf" && [ -s "$dest/uu.conf" ] &&
+		grep -Eq '^version=v[0-9]+\.[0-9]+\.[0-9]+' "$dest/uu.conf" || {
+		DOWNLOAD_FAILURE_STATE="网易官方 $type 核心内容或 AArch64 架构校验失败，30 秒后重试"
+		return 1
+	}
+	if [ "$type" = openwrt-aarch64 ]; then
+		valid_aarch64_elf "$dest/xtables-nft-multi" || {
+			DOWNLOAD_FAILURE_STATE="网易官方 $type xtables 兼容组件架构校验失败，30 秒后重试"
+			return 1
+		}
+	fi
+	chmod 0755 "$dest/uuplugin" "$dest/xuplugin-guardian" || return 1
+	[ "$type" != openwrt-aarch64 ] ||
+		chmod 0755 "$dest/xtables-nft-multi" || return 1
+	chmod 0644 "$dest/uu.conf" || return 1
+	actual_sha="$(sha256_file "$archive")"
+	{
+		printf 'api=%s\n' "$api_url"
+		printf 'type=%s\n' "$type"
+		printf 'url=%s\n' "$chosen_url"
+		printf 'md5=%s\n' "$actual_md5"
+		printf 'sha256=%s\n' "$actual_sha"
+	} > "$dest/.official-source" || return 1
+	rm -f "$archive"
+	archive=''
+}
+
+bundle_hashes_valid() {
+	[ -f "$HASH_MANIFEST" ] && [ ! -L "$HASH_MANIFEST" ] || return 1
+	(
+		cd "$RUNDIR" || exit 1
+		sha256sum -c .bundle.sha256 >/dev/null 2>&1
+	)
+}
+
+runtime_process_running() {
+	local wanted proc exe
+
+	wanted="$1"
+	for proc in "$PROC_ROOT"/[0-9]*; do
+		[ -d "$proc" ] || continue
+		exe="$(readlink "$proc/exe" 2>/dev/null)"
+		exe="${exe% (deleted)}"
+		[ "$exe" = "$wanted" ] && return 0
+	done
+	return 1
+}
+
+
+network_ready() {
+	[ -d "$SYS_CLASS_NET/br-lan" ] &&
+		"$IP_FULL" -4 addr show dev br-lan 2>/dev/null | grep -q 'inet ' &&
+		"$IP_FULL" -4 route show default 2>/dev/null | grep -q '^default '
+}
+
+snapshot_netdevs() {
+	local path
+
+	[ -s "$NETDEV_BASELINE" ] && return 0
+	: > "$NETDEV_BASELINE.new.$$" || return 1
+	for path in "$SYS_CLASS_NET"/*; do
+		[ -e "$path" ] || continue
+		basename "$path" >> "$NETDEV_BASELINE.new.$$" || return 1
+	done
+	LC_ALL=C sort -u "$NETDEV_BASELINE.new.$$" -o "$NETDEV_BASELINE.new.$$" ||
+		return 1
+	mv -f "$NETDEV_BASELINE.new.$$" "$NETDEV_BASELINE"
+}
+
+stack_value() {
+	local key
+
+	key="$1"
+	[ -s "$RUNDIR/uu_stack_config" ] || return 1
+	awk -v wanted="$key" '
+		{
+			line = $0
+			sub(/^[[:space:]]*export[[:space:]]+/, "", line)
+			pos = index(line, "=")
+			if (!pos) next
+			name = substr(line, 1, pos - 1)
+			gsub(/[[:space:]]/, "", name)
+			if (name != wanted) next
+			value = substr(line, pos + 1)
+			gsub(/^[[:space:]"\047]+/, "", value)
+			gsub(/[[:space:]"\047]+$/, "", value)
+			print value
+			exit
+		}
+	' "$RUNDIR/uu_stack_config"
+}
+
+valid_uu_table() {
+	printf '%s' "$1" | grep -Eq '^[0-9]+$' || return 1
+	case "$1" in 0|253|254|255) return 1 ;; esac
+	[ "$1" -gt 0 ] 2>/dev/null
+}
+
+cleanup_table() {
+	local table family tries
+
+	table="$1"
+	valid_uu_table "$table" || return 0
+	[ -f "$RUNDIR/.tables-before" ] || return 1
+	grep -Fxq "$table" "$RUNDIR/.tables-before" && return 0
+	for family in -4 -6; do
+		tries=0
+		while "$IP_FULL" "$family" rule show 2>/dev/null |
+			grep -Eq "(lookup|table)[[:space:]]+$table([[:space:]]|$)"; do
+			"$IP_FULL" "$family" rule del table "$table" >/dev/null 2>&1 ||
+				return 1
+			tries=$((tries + 1))
+			[ "$tries" -lt 32 ] || return 1
+		done
+		if "$IP_FULL" "$family" route show table "$table" 2>/dev/null |
+			grep -q .; then
+			"$IP_FULL" "$family" route flush table "$table" >/dev/null 2>&1 ||
+				return 1
+		fi
+	done
+}
+
+cleanup_mark_to_main() {
+	local mark family tries
+
+	mark="$1"
+	printf '%s' "$mark" |
+		grep -Eq '^(0x[0-9A-Fa-f]+|[0-9]+)(/(0x[0-9A-Fa-f]+|[0-9]+))?$' ||
+		return 0
+	case "$mark" in 0|0x0|0X0) return 0 ;; esac
+	for family in -4 -6; do
+		[ -f "$RUNDIR/.rules-before" ] || return 1
+		grep -Eq "^$family .*fwmark[[:space:]]+$mark.*lookup[[:space:]]+main" "$RUNDIR/.rules-before" && continue
+		tries=0
+		while "$IP_FULL" "$family" rule show 2>/dev/null |
+			grep -Eq "fwmark[[:space:]]+$mark.*lookup[[:space:]]+main"; do
+			"$IP_FULL" "$family" rule del fwmark "$mark" lookup main \
+				>/dev/null 2>&1 || return 1
+			tries=$((tries + 1))
+			[ "$tries" -lt 8 ] || return 1
+		done
+	done
+}
+
+cleanup_uu_tun() {
+	local tun
+
+	tun="$(stack_value UU_TUN_NAME 2>/dev/null)"
+	[ -n "$tun" ] || return 0
+	printf '%s' "$tun" | grep -Eq '^tun16[0-9A-Za-z_.:-]{0,10}$' || return 0
+	[ -e "$SYS_CLASS_NET/$tun/tun_flags" ] || return 0
+	[ -s "$NETDEV_BASELINE" ] || return 1
+	grep -Fxq "$tun" "$NETDEV_BASELINE" && return 0
+	"$IP_FULL" -4 route flush dev "$tun" >/dev/null 2>&1 || true
+	"$IP_FULL" -6 route flush dev "$tun" >/dev/null 2>&1 || true
+	"$IP_FULL" link delete dev "$tun" >/dev/null 2>&1 ||
+		"$IP_FULL" tuntap del dev "$tun" mode tun >/dev/null 2>&1 || return 1
+	[ ! -e "$SYS_CLASS_NET/$tun" ]
+}
+
+cleanup_policy_runtime() {
+	local table mark rc
+
+	rc=0
+	for table in "$(stack_value UU_ROUTE_DEFAULT_TABLE 2>/dev/null)" \
+		"$(stack_value UU_ROUTE_FWMARK_TABLE 2>/dev/null)"; do
+		[ -z "$table" ] || cleanup_table "$table" || rc=1
+	done
+	mark="$(stack_value UU_DEVICE_FWMARK 2>/dev/null)"
+	[ -z "$mark" ] || cleanup_mark_to_main "$mark" || rc=1
+	cleanup_uu_tun || rc=1
+	return "$rc"
+}
+
+remove_stage() {
+	[ -z "$archive" ] || rm -f "$archive" "$archive.effective"
+	[ -z "$stage" ] || rm -rf "$stage"
+}
+
+prepare_bundle() {
+	if [ -f "$HASH_MANIFEST" ] && bundle_hashes_valid; then return 0; fi
+	stage=$(mktemp -d "$RUNDIR/.install.XXXXXX") || return 1
+	download_official_bundle "$PLATFORM" "$stage" || return 1
+	rm -f "$HASH_MANIFEST" || return 1
+	for file in uuplugin xuplugin-guardian uu.conf .official-source; do
+		mv -f "$stage/$file" "$RUNDIR/$file" || return 1
+	done
+	(cd "$RUNDIR" && sha256sum uuplugin xuplugin-guardian uu.conf .official-source > .bundle.new &&
+		mv .bundle.new .bundle.sha256) || return 1
+	remove_stage
+	stage=
+	bundle_hashes_valid
+}
+
+prepare_netfilter() {
+	local m f name dir
+	echo '4b4c4f30c078d4ddb7a0416e065f39c29e5ba8685390df762b5679f38ad8f0db  /sys/kernel/btf/vmlinux' | sha256sum -c - >/dev/null || return 1
+	for m in tun nf_conntrack_netlink iptable_filter iptable_mangle iptable_nat \
+		ip6table_filter ip6table_mangle ip6table_nat xt_nat xt_TPROXY xt_mark xt_tcpudp xt_mac xt_REDIRECT; do
+		[ -d "/sys/module/$m" ] || modprobe "$m" || return 1
+	done
+	for m in nf_socket_ipv4 nf_socket_ipv6 xt_socket; do
+		[ -d "/sys/module/$m" ] && continue
+		insmod "$LIB/$m.ko" || return 1
+		printf '%s\n' "$m" >> "$RUNDIR/.modules"
+	done
+	mkdir -p "$RUNDIR/bin" "$RUNDIR/extensions" || return 1
+	for f in /usr/lib/iptables/*.so; do
+		[ -f "$f" ] || continue
+		ln -sf "$f" "$RUNDIR/extensions/${f##*/}" || return 1
+	done
+	[ -f "$RUNDIR/extensions/libxt_socket.so" ] ||
+		ln -sf "$LIB/libxt_socket.so" "$RUNDIR/extensions/libxt_socket.so" || return 1
+	export XTABLES_LIBDIR="$RUNDIR/extensions"
+	# The official core probes "which nft". Keep its private PATH on the legacy
+	# backend even if OpenClash or another application also installed nft.
+	for dir in /usr/sbin /usr/bin /sbin /bin; do
+		for f in "$dir"/*; do
+			name=${f##*/}; [ -f "$f" ] && [ -x "$f" ] || continue
+			case "$name" in nft|fw4|ip|iptables*|ip6tables*|xtables*) continue ;; esac
+			[ -e "$RUNDIR/bin/$name" ] || ln -s "$f" "$RUNDIR/bin/$name" || return 1
+		done
+	done
+	ln -sf "$IP_FULL" "$RUNDIR/bin/ip" || return 1
+	for name in iptables ip6tables; do
+		printf '#!/bin/sh\nexec %s/xt-rule %s "$@"\n' "$LIB" "$name" > "$RUNDIR/bin/$name" || return 1
+		chmod 0755 "$RUNDIR/bin/$name" || return 1
+		ln -sf "$RUNDIR/bin/$name" "$RUNDIR/bin/$name-legacy" || return 1
+		ln -sf "/usr/sbin/$name-legacy-save" "$RUNDIR/bin/$name-save" || return 1
+	done
+	[ -c /dev/net/tun ] && /usr/sbin/iptables-legacy -w -t nat -S >/dev/null &&
+		/usr/sbin/iptables-legacy -m socket -h >/dev/null &&
+		/usr/sbin/iptables-legacy -j TPROXY -h >/dev/null
+}
+
+save_network() {
+	local family
+	snapshot_netdevs || return 1
+	: > "$RUNDIR/.rules-before" || return 1
+	for family in -4 -6; do
+		"$IP_FULL" "$family" -N rule show > "$RUNDIR/.rules.tmp" || return 1
+		sed "s/^/$family /" "$RUNDIR/.rules.tmp" >> "$RUNDIR/.rules-before"
+		"$IP_FULL" "$family" -N route show table all > "$RUNDIR/.routes$family" || return 1
+	done
+	awk '{for(i=1;i<NF;i++) if($i=="lookup" || $i=="table") print $(i+1)}' \
+		"$RUNDIR/.rules-before" "$RUNDIR"/.routes-* | sort -u > "$RUNDIR/.tables-before"
+}
+
+hold_acceleration() {
+	local value
+	[ ! -e "$STOCK_HOLD" ] || return 1
+	[ ! -f "$NATIVE_BLOCK" ] || return 0
+	value=$(uci -q get 'firewall.@defaults[0].flow_offloading') || value=absent
+	case "$value" in 0|1|absent) ;; *) return 1 ;; esac
+	printf '%s\n' "$value" > "$STOCK_HOLD.new" && mv "$STOCK_HOLD.new" "$STOCK_HOLD" || return 1
+	mkdir -p /var/run/mtkhnat || return 1
+	: > "$RUNDIR/.hnat-owner" || return 1
+	if ! ln "$RUNDIR/.hnat-owner" "$NATIVE_BLOCK"; then
+		[ -f "$NATIVE_BLOCK" ] || return 1
+		rm -f "$STOCK_HOLD"; return $?
+	fi
+	/sbin/mtkhnat -b >/dev/null 2>&1 && [ "$NATIVE_BLOCK" -ef "$RUNDIR/.hnat-owner" ] || return 1
+	value=$(uci -q get 'firewall.@defaults[0].flow_offloading') || value=absent
+	printf '%s\n' "$value" > "$RUNDIR/.flow-held"
+}
+
+restore_acceleration() {
+	local old current held wanted after
+	[ -f "$STOCK_HOLD" ] || return 0
+	old=$(cat "$STOCK_HOLD") || return 1
+	case "$old" in 0|1|absent) ;; *) return 1 ;; esac
+	current=$(uci -q get 'firewall.@defaults[0].flow_offloading') || current=absent
+	held=$(cat "$RUNDIR/.flow-held" 2>/dev/null) || held=0
+	wanted=$current
+	[ "$current" != "$held" ] || wanted=$old
+	if [ "$NATIVE_BLOCK" -ef "$RUNDIR/.hnat-owner" ]; then
+		/sbin/mtkhnat -r >/dev/null 2>&1 || return 1
+		[ ! -e "$NATIVE_BLOCK" ] || return 1
+	elif [ -e "$NATIVE_BLOCK" ]; then
+		# Another stock feature owns the block now.
+		rm -f "$STOCK_HOLD"; return $?
+	fi
+	after=$(uci -q get 'firewall.@defaults[0].flow_offloading') || after=absent
+	if [ "$after" != "$wanted" ]; then
+		if [ "$wanted" = absent ]; then
+			uci -q delete 'firewall.@defaults[0].flow_offloading' || :
+		else
+			uci -q set "firewall.@defaults[0].flow_offloading=$wanted" || return 1
+		fi
+		uci -q commit firewall || return 1
+		/etc/init.d/firewall reload >/dev/null 2>&1 || return 1
+	fi
+	rm -f "$STOCK_HOLD"
+}
+
+stop_core() {
+	local file pid exe n
+	for n in 1 2 3 4 5 6; do
+		local alive=0
+		for file in /proc/[0-9]*/exe; do
+			exe=$(readlink "$file" 2>/dev/null); exe=${exe% (deleted)}
+			case "$exe" in "$PROG"|"$GUARDIAN") ;; *) continue ;; esac
+			pid=${file%/exe}; alive=1
+			if [ "$n" = 5 ]; then kill -KILL "${pid##*/}" 2>/dev/null || :
+			else kill -TERM "${pid##*/}" 2>/dev/null || :; fi
+		done
+		[ "$alive" = 1 ] || return 0
+		sleep 1
+	done
+	return 1
+}
+
+cleanup() {
+	if [ -f "$RUNDIR/.stock-owner" ] && [ ! -L "$RUNDIR" ]; then
+		stop_core || return 1
+		if [ -f "$RUNDIR/.stock-rules" ]; then
+			XTABLES_LIBDIR="$RUNDIR/extensions" "$LIB/xt-rule" cleanup || return 1
+		fi
+		cleanup_policy_runtime || return 1
+		restore_acceleration || return 1
+		if [ -f "$RUNDIR/.modules" ]; then
+			for m in xt_socket nf_socket_ipv6 nf_socket_ipv4; do
+				grep -Fxq "$m" "$RUNDIR/.modules" && rmmod "$m" 2>/dev/null || :
+			done
+		fi
+		if [ -L /var/tmp/uu ] && [ "$(readlink /var/tmp/uu)" = "$RUNDIR" ]; then rm -f /var/tmp/uu; fi
+		rm -rf "$RUNDIR"
+	else
+		restore_acceleration
+	fi
+}
+
+main() {
+	case "${1:-}" in
+		--core-running) runtime_process_running "$PROG"; return $? ;;
+		--cleanup-only|'') ;;
+		*) return 2 ;;
+	esac
+	if [ "${1:-}" = --cleanup-only ]; then lock_launcher 24 || return 1
+	else lock_launcher || return 1; fi
+	cleanup || { state '上次运行的网络设置尚未恢复'; return 1; }
+	if [ "${1:-}" = --cleanup-only ]; then
+		rm -f "$STATE_FILE"; return 0
+	fi
+	mkdir -m 700 "$RUNDIR" || { state '运行目录已被其他程序占用'; return 1; }
+	touch "$RUNDIR/.stock-owner" || return 1
+	trap 'remove_stage; cleanup' EXIT
+	trap 'exit 1' INT TERM HUP
+	mkdir -p /var/tmp || return 1
+	if [ ! -e /var/tmp/uu ] && [ ! -L /var/tmp/uu ]; then ln -s "$RUNDIR" /var/tmp/uu || return 1; fi
+	[ /var/tmp/uu -ef "$RUNDIR" ] || return 1
+	while ! network_ready; do state '等待局域网和 IPv4 默认路由'; sleep 8 9>&-; done
+	state '正在从网易下载并校验 OpenWrt ARM64 核心'
+	until prepare_bundle; do
+		state "${DOWNLOAD_FAILURE_STATE:-核心下载或校验失败，30 秒后重试}"
+		remove_stage; stage=; archive=
+		sleep 30 9>&-
+	done
+	prepare_netfilter || { state '无法载入原厂内核所需的 TUN、TPROXY 或 socket 匹配组件'; return 1; }
+	save_network && hold_acceleration || { state '无法保存或暂停原厂流量加速'; return 1; }
+	state 'OpenWrt ARM64 核心已就绪，等待 UU 主机加速 App'
+	cd "$RUNDIR" || return 1
+	PATH="$RUNDIR/bin"; export PATH
+	unlock_launcher || return 1
+	trap - EXIT INT TERM HUP
+	exec "$PROG" ./uu.conf
+}
+main "$@"

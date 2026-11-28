@@ -1,0 +1,5 @@
+__start___ksymtab -312160
+__start___ksymtab_gpl -260368
+__stop___ksymtab -260368
+__stop___ksymtab_gpl -198232
+__start_BTF 0

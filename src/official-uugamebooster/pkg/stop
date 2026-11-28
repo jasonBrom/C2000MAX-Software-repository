@@ -1,0 +1,8 @@
+#!/bin/sh
+set -eu
+if ubus -t 3 call service list '{"name":"uuplugin"}' 2>/dev/null |
+	jsonfilter -e '@.uuplugin' | grep -q .; then
+	/etc/init.d/uuplugin stop
+fi
+/usr/libexec/uuplugin-launcher --cleanup-only
+/etc/init.d/uuplugin disable

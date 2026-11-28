@@ -1,0 +1,12 @@
+#!/bin/sh
+set -eu
+# A failed pre-deinstall keeps recovery information for the next attempt.
+if [ -e /tmp/uu/.stock-owner ] || [ -e /etc/uuplugin.stock-hold ]; then
+	echo 'UU 恢复尚未完成，保留现场。' >&2
+	exit 1
+fi
+rm -f /etc/config/uuplugin /etc/config/uuplugin.apk-new /tmp/uuplugin.state
+rm -f /var/lock/uu-stock.lock /var/lock/uu-stock-xt.lock
+module=luci.controller.nradio_adv.uuplugin
+hex=$(printf '%s' "$module" | hexdump -ve '1/1 "%02X"')
+rm -f /tmp/luci-indexcache "/tmp/luci-modulecache/$hex"

@@ -1,0 +1,25 @@
+<fieldset class="cbi-section fieldset">
+	<legend class="fieldset-legend">运行状态</legend>
+	<p id="uu-phase" role="status">正在读取状态…</p>
+	<p id="uu-detail"></p>
+	<p>启用期间会暂停原厂流量加速，关闭后恢复。</p>
+</fieldset>
+<script>
+(function () {
+	var phase = document.getElementById('uu-phase'), detail = document.getElementById('uu-detail');
+	function refresh() {
+		var request = new XMLHttpRequest();
+		request.open('GET', '<%=url("nradioadv","network","uuplugin","status")%>');
+		request.timeout = 7000;
+		request.onloadend = function () {
+			var data;
+			try { data = JSON.parse(request.responseText); } catch (ignore) {}
+			phase.textContent = data && data.phase || '暂时无法读取状态';
+			detail.textContent = data && data.detail || '';
+			if (document.documentElement.contains(phase)) setTimeout(refresh, 5000);
+		};
+		request.send();
+	}
+	refresh();
+}());
+</script>

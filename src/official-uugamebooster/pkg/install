@@ -1,0 +1,7 @@
+#!/bin/sh
+set -eu
+/usr/libexec/uu-stock/refresh
+/etc/init.d/uuplugin enable
+if [ "$(uci -q get uuplugin.uuplugin.enabled)" = 1 ]; then
+	/etc/init.d/uuplugin start
+fi

@@ -40,6 +40,19 @@
       "url": "https://github.com/jasonBrom/C2000MAX-Software-repository/releases/download/dual-pdu-1.7.2-r1/luci-app-nradio-dual-pdu-1.7.2-r1.apk",
       "sha256": "ad07b1f21d2312ae36f1a4c9585380addc87c967b93611a95b610a88405d1d14",
       "signingKey": "keys/inst-dual-pdu-public.pem"
+    },
+    {
+      "id": "uu-gamebooster",
+      "title": "网易 UU 游戏加速器",
+      "package": "luci-app-uugamebooster",
+      "version": "1.0.0-r19",
+      "firmware": "nradio-3.0.1",
+      "architecture": "aarch64_cortex-a53",
+      "tag": "uu-gamebooster-1.0.0-r19",
+      "path": "packages/nradio-3.0.1/aarch64_cortex-a53/uu-gamebooster/1.0.0-r19/luci-app-uugamebooster-1.0.0-r19.apk",
+      "url": "https://github.com/jasonBrom/C2000MAX-Software-repository/releases/download/uu-gamebooster-1.0.0-r19/luci-app-uugamebooster-1.0.0-r19.apk",
+      "sha256": "0a76ca3c87ed88b87ea87951965dd7e22c17b7119a942371bb30b3d76c11b32e",
+      "signingKey": "keys/inst-apk-manager-public.pem"
     }
   ]
 }

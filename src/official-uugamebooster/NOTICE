@@ -1,0 +1,9 @@
+The LuCI application and launcher are derived from the V39
+package/custom/luci-app-uugamebooster source (1.0-r18).
+Copyright (C) 2021 Openwrt.org. V39 integration by Jason_Brom.
+Stock 3.0.1 adaptation by inst. Application code is licensed under Apache-2.0.
+The Linux socket match modules, iptables extension, and iproute2 executable
+are distributed under the licenses of their respective upstream projects.
+See licenses/ and README.md for source and build inputs.
+NetEase UU and its mobile app are products of NetEase. The installer downloads
+the original NetEase core separately. The QR images are from the V39 package.

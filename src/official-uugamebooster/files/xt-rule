@@ -1,0 +1,6 @@
+#!/bin/sh
+set -eu
+umask 077
+exec 8>/var/lock/uu-stock-xt.lock
+flock -x 8
+exec /usr/bin/lua /usr/libexec/uu-stock/xt.lua "$@"

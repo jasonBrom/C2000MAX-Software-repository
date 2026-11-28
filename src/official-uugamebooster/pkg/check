@@ -1,0 +1,5 @@
+#!/bin/sh
+set -eu
+. /etc/openwrt_release
+[ "$DISTRIB_REVISION:$DISTRIB_TARGET" = '3.0.1.n0.c0:mediatek/filogic' ] || { echo '仅支持鲲鹏原厂 3.0.1.n0.c0。' >&2; exit 1; }
+[ ! -e /tmp/uu ] || { echo 'UU 运行目录已被占用，请先停用已有实例。' >&2; exit 1; }

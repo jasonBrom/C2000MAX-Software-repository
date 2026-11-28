@@ -1,0 +1,6 @@
+#!/bin/sh
+set -eu
+. /etc/openwrt_release
+[ "$DISTRIB_REVISION:$DISTRIB_TARGET" = '3.0.1.n0.c0:mediatek/filogic' ]
+/etc/init.d/uuplugin stop
+[ ! -e /tmp/uu ] || { echo '旧版 UU 尚未清理运行目录。' >&2; exit 1; }
