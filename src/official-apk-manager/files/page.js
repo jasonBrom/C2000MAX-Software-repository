@@ -83,7 +83,8 @@
       try {
         const p = await api('preview', {op, pkg:name}, true);
         preview = {op, pkg:name, digest:p.digest};
-        el('action').textContent = label + ' ' + name;
+        el('action').textContent = label;
+        el('action-package').textContent = name;
         el('run').textContent = remove ? '确认卸载' : '确认执行';
         el('run').classList.toggle('nr:btn-error', remove);
         el('run').classList.toggle('nr:btn-primary', !remove);

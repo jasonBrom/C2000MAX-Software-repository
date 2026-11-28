@@ -1,0 +1,10 @@
+{
+  "package": "luci-app-nradio-apk-manager",
+  "title": "软件包管理",
+  "signingKey": "inst-apk-manager-public.pem",
+  "sha256": "349dbafeb6b22e2a507f7e12c50513505f7fae0d4e40a2f8373b0d5450a45754",
+  "changes": [
+    "修复原厂主题中确认弹窗的标题换行后遮住说明的问题。",
+    "管理器更新、插件更新、安装和卸载时分行显示操作名称和完整包名，窄屏可自动换行。"
+  ]
+}

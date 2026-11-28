@@ -6,7 +6,7 @@
       nr:w-[calc(100%-24px)] nr:max-w-[1040px] nr:mx-auto nr:mt-[18px] nr:mb-[28px] nr:rounded-[12px]
       nr:border nr:border-solid nr:border-base-300 nr:bg-base-100 nr:px-[30px] nr:pt-[26px]
       nr:pb-[16px] nr:max-md:w-[calc(100%-12px)] nr:max-md:my-[8px] nr:max-md:p-[15px]
-      nr:[&_p]:text-left nr:[&_small]:text-[12px] nr:[&_summary]:cursor-pointer
+      nr:[&_dialog_h2]:h-auto nr:[&_p]:text-left nr:[&_small]:text-[12px] nr:[&_summary]:cursor-pointer
       nr:[&_summary]:text-primary nr:[&_a]:underline-offset-2 nr:[&_.pk-btn]:inline-flex!
       nr:[&_.pk-btn]:items-center! nr:[&_.pk-btn]:justify-center! nr:[&_.pk-btn]:min-h-[36px]!
       nr:[&_.pk-btn]:h-auto! nr:[&_.pk-btn]:px-[12px]! nr:[&_.pk-btn]:py-[6px]!
@@ -109,11 +109,13 @@
   </div>
   </dialog>
   <dialog class="nr:modal nr:fixed nr:inset-0 nr:m-0 nr:p-0 nr:max-w-none nr:max-h-none nr:w-full nr:h-full
-      nr:bg-transparent nr:border-0 nr:backdrop:bg-black/55" id="pk-confirm" aria-labelledby="pk-action">
+      nr:bg-transparent nr:border-0 nr:backdrop:bg-black/55" id="pk-confirm" aria-labelledby="pk-action" aria-describedby="pk-action-package">
     <div class="nr:modal-box nr:w-[min(460px,calc(100vw-32px))] nr:max-h-[calc(100dvh-32px)] nr:bg-base-100
       nr:text-base-content nr:rounded-[12px] nr:border nr:border-solid nr:border-base-300 nr:p-[22px]
       nr:max-md:p-[16px] nr:text-left nr:[&>p]:my-[8px] nr:[&>p]:wrap-anywhere"><h2 class="nr:m-0 nr:p-0 nr:border-0 nr:text-[19px] nr:leading-snug nr:font-semibold nr:text-base-content
-      nr:wrap-anywhere" id="pk-action"></h2><p class="nr:text-[12px] nr:text-base-content/75 pk-muted">本次操作将执行以下变更。</p><pre class="nr:bg-base-200 nr:text-base-content nr:border nr:border-solid nr:border-base-300 nr:rounded-md
+      nr:wrap-anywhere" id="pk-action"></h2>
+    <p id="pk-action-package" class="nr:font-mono nr:text-[13px] nr:text-base-content/75"></p>
+    <pre class="nr:bg-base-200 nr:text-base-content nr:border nr:border-solid nr:border-base-300 nr:rounded-md
       nr:mt-[12px] nr:p-[12px] nr:max-h-[42vh] nr:overflow-auto nr:whitespace-pre-wrap
       nr:wrap-anywhere nr:font-mono nr:text-[12px]" id="pk-plan"></pre><div class="nr:modal-action nr:flex nr:flex-wrap nr:justify-end nr:items-center nr:gap-[7px] nr:pt-[14px]
       nr:mt-[16px] nr:border-0 nr:border-t nr:border-solid nr:border-base-300 pk-foot"><button class="pk-btn nr:btn nr:btn-sm" id="pk-cancel" type="button">取消</button><button class="pk-btn nr:btn nr:btn-sm nr:btn-primary" id="pk-run" type="button">确认执行</button></div></div>
