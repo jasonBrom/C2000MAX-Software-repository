@@ -1,0 +1,151 @@
+(() => {
+  'use strict';
+  const asset = '/luci-static/nrpackages/';
+  function element(tag, text, cls) {
+    const n=document.createElement(tag);
+    if(text) n.textContent=text;
+    if(cls) n.className=cls;
+    return n;
+  }
+  function logo(p) {
+    if(!p.logo) return [];
+    const img=element('img',null,'nr-provider-logo');
+    img.src=asset+p.logo; img.alt=''; img.width=24; img.height=24;
+    return [img];
+  }
+  const size=n=>n<1024?n+' B':n<1048576?(n/1024).toFixed(1)+' KiB':(n/1048576).toFixed(1)+' MiB';
+  function progress(host,job) {
+    host.hidden=!job?.id;
+    if(host.hidden) return;
+    let bar=host.querySelector('progress'), detail=host.querySelector('span');
+    if(!bar) {
+      bar=element('progress'); bar.max=100;
+      detail=element('span'); host.append(detail,bar);
+    }
+    const p=job.progress || {};
+    let pct=Number.isFinite(p.percent)?p.percent:null;
+    let label=p.stage || '准备任务';
+    if(Number.isFinite(p.bytes)) {
+      label+=' · '+size(p.bytes);
+      if(p.total>0) {label+=' / '+size(p.total); pct=Math.floor(100*p.bytes/p.total);}
+    }
+    if(!job.active && job.code===0) {label='已完成'; pct=100;}
+    else if(!job.active) label='失败 · '+label;
+    if(pct!==null) {
+      bar.value=Math.max(0,Math.min(100,pct)); label+=' · '+bar.value+'%';
+    } else if(job.active) bar.removeAttribute('value');
+    else bar.value=0;
+    bar.setAttribute('aria-label',label); detail.textContent=label;
+  }
+  function controls(root) {
+    let data, locked=false, saving=false, pendingCore=null;
+    const latency=new Map(), probes=new Map();
+    async function request(method,values={},post=false) {
+      const url=new URL(root.dataset.url+'/'+method,location.href);
+      const params=new URLSearchParams(values), opts={cache:'no-store'};
+      if(post) {params.set('token',root.dataset.token);opts.method='POST';opts.body=params;}
+      else url.search=params;
+      const resp=await fetch(url,opts);
+      if(!resp.ok) throw Error('HTTP '+resp.status);
+      const result=await resp.json();
+      if(result.error) throw Error(result.error);
+      return result;
+    }
+    function sync() {
+      root.querySelectorAll('.nr-core-toggle').forEach(n=>{
+        n.checked=pendingCore ?? !!data?.coreEnabled;
+        n.disabled=locked || saving || !data?.coreInstalled;
+      });
+      root.querySelectorAll('.nr-core-update').forEach(n=>{n.disabled=locked || saving || !data?.coreInstalled || !data.coreEnabled;});
+      root.querySelectorAll('[data-nr-provider]').forEach(n=>{
+        n.disabled=locked || saving;
+        n.setAttribute('aria-pressed',String(n.dataset.nrProvider===data?.selected));
+      });
+    }
+    async function measure(p) {
+      if(probes.has(p.id)) return probes.get(p.id);
+      const cached=latency.get(p.id);
+      if(cached && Date.now()-cached.time<60000) return cached.text;
+      const task=request('cdn_probe',{provider:p.id},true)
+        .then(r=>r.ok && Number.isFinite(r.ms)?r.ms+' ms':'不可达',()=>'检测失败')
+        .then(text=>{latency.set(p.id,{text,time:Date.now()});probes.delete(p.id);return text;});
+      probes.set(p.id,task);return task;
+    }
+    function providerLine(p) {
+      const name=element('strong',p.name), domain=element('small',p.domain);
+      const info=element('span',null,'nr-provider-host'); info.append(name,domain);
+      const delay=element('span','检测中…','nr-delay');
+      delay.title='路由器 HTTPS 首字节延迟';measure(p).then(text=>{delay.textContent=text;});
+      return [...logo(p),info,delay];
+    }
+    function chip() {
+      const btn=root.querySelector('#pk-cdn');
+      if(!btn || btn.hidden || !data) return;
+      const p=data.providers.find(p=>p.id===data.selected);
+      if(p) btn.replaceChildren(...providerLine(p));
+    }
+    async function refresh() {data=await request('cdn');sync();chip();}
+    async function save(setting,value) {
+      if(setting==='clash') pendingCore=value==='on';
+      saving=true;sync();
+      try {data=await request('cdn_setting',{setting,value},true);chip();}
+      finally {pendingCore=null;saving=false;sync();}
+    }
+    function store(show) {
+      const btn=root.querySelector('#pk-cdn'), dialog=root.querySelector('#pk-providers');
+      btn.hidden=!show;
+      if(!show) return;
+      btn.onclick=async()=>{
+        const err=dialog.querySelector('[role=alert]');
+        err.textContent='';
+        if(!dialog.open) dialog.showModal();
+        try {
+          await refresh();
+          const options=data.providers.map(p=>{
+            const option=element('button',null,'nr-provider');option.type='button';option.dataset.nrProvider=p.id;
+            option.append(...providerLine(p));
+            option.onclick=async()=>{try {await save('provider',p.id);dialog.close();} catch(e){err.textContent=e.message;}};
+            return option;
+          });
+          dialog.querySelector('.nr-options').replaceChildren(...options);sync();
+        } catch(e) {err.textContent=e.message;}
+      };
+      chip();
+    }
+    function core(host,start) {
+      const group=element('div',null,'nr-core-actions');
+      const run=element('button','一键下载 / 更新内核','nr-core-update');run.type='button';
+      const label=element('label',null,'nr-core-label');
+      const toggle=element('input',null,'nr-core-toggle');toggle.type='checkbox';toggle.setAttribute('role','switch');
+      label.append(...logo({logo:'edgeone.png'}),'EdgeOne 内核加速',toggle);
+      const error=element('span',null,'nr-core-error');error.setAttribute('role','alert');
+      toggle.onchange=async()=>{const on=toggle.checked;error.textContent='';try {await save('clash',on?'on':'off');}catch(e){error.textContent=e.message;}};
+      run.onclick=()=>{if(!run.disabled) start();};
+      group.append(run,label);host.append(group,error);sync();
+    }
+    return {request,refresh,store,core,progress,busy(value){locked=value;sync();}};
+  }
+  window.NrDownloads=controls;
+  const root=document.getElementById('nr-clash-tools');
+  if(!root) return;
+  const client=controls(root), status=root.querySelector('.nr-progress'), log=root.querySelector('pre');
+  let timer;
+  function error(e){log.hidden=false;log.textContent=e.message;}
+  async function poll() {
+    clearTimeout(timer);
+    try {
+      const j=await client.request('job');
+      client.busy(j.active);client.progress(status,j.op==='core-update'?j:null);
+      log.hidden=j.op!=='core-update' || j.active || j.code===0;
+      if(!log.hidden) log.textContent=j.log;
+      if(j.active) timer=setTimeout(poll,1000);
+    } catch(e){error(e);timer=setTimeout(poll,2500);}
+  }
+  client.busy(true);
+  client.core(root.querySelector('.nr-core-host'),async()=>{
+    client.busy(true);
+    try {await client.request('apply',{op:'core-update'},true);await poll();}
+    catch(e){error(e);client.busy(false);}
+  });
+  client.refresh().then(poll).catch(error);
+})();

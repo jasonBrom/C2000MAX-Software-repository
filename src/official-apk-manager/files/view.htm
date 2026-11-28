@@ -1,5 +1,6 @@
 <%+header%>
-<link rel="stylesheet" href="/luci-static/nrpackages/style.css?v=151">
+<link rel="stylesheet" href="/luci-static/nrpackages/style.css?v=160">
+<link rel="stylesheet" href="/luci-static/nrpackages/downloads.css?v=160">
 <section id="nrpackages" data-url="<%=url('nradioadv','system','nrpackages')%>" data-root="<%=url()%>" data-token="<%=token%>">
   <div class="pk-head">
     <img src="/luci-static/nradio/images/icon/nrpackages.png" width="56" height="56" alt="">
@@ -7,15 +8,18 @@
     <div class="pk-actions"><button id="pk-manage" type="button">管理软件源</button><button class="pk-primary" id="pk-update" type="button">刷新索引</button></div>
   </div>
   <div id="pk-task" class="pk-status" role="status" hidden><span class="pk-dot"></span><span id="pk-task-title"></span><button id="pk-details" class="pk-link" type="button">查看日志</button></div>
+  <div id="pk-progress" class="nr-progress" hidden></div>
   <p id="pk-notice" role="alert"></p>
   <section class="pk-library" aria-label="软件包列表">
     <div class="pk-toolbar">
       <div id="pk-scope" role="group" aria-label="软件包范围"><button type="button" data-scope="store" aria-pressed="false">软件商店</button><button type="button" data-scope="repositories" aria-pressed="true">可用软件包</button><button type="button" data-scope="installed" aria-pressed="false">已安装</button></div>
+      <button type="button" id="pk-cdn" class="nr-provider" aria-label="选择下载提供商" aria-haspopup="dialog" hidden>选择下载提供商</button>
       <form id="pk-search"><input id="pk-query" type="search" maxlength="128" aria-label="搜索包名" placeholder="输入软件包名称"><button type="submit">搜索</button></form>
     </div>
     <div id="pk-result" aria-live="polite"></div>
     <div class="pk-pager"><span id="pk-count"></span><div><button id="pk-prev" type="button" disabled>上一页</button><button id="pk-next" type="button" disabled>下一页</button></div></div>
   </section>
+  <dialog id="pk-providers" aria-labelledby="pk-cdn-title"><h2 id="pk-cdn-title">下载提供商</h2><p class="pk-muted">延迟由路由器实测，包含建立 HTTPS 连接至收到首字节的时间。</p><div class="nr-options"></div><p role="alert" class="pk-error"></p><form method="dialog" class="pk-foot"><button>关闭</button></form></dialog>
   <dialog id="pk-source" aria-labelledby="pk-source-title">
     <h2 id="pk-source-title">选择默认软件源</h2><p class="pk-muted">所选软件源用于此插件的查询和安装。</p>
     <fieldset id="pk-choices"><legend class="pk-sr">默认软件源</legend>
@@ -46,5 +50,6 @@
     <div class="pk-foot"><button id="pk-failure-close" type="button" class="pk-primary" autofocus>关闭</button></div>
   </dialog>
 </section>
-<script src="/luci-static/nrpackages/page.js?v=151"></script>
+<script src="/luci-static/nrpackages/downloads.js?v=160"></script>
+<script src="/luci-static/nrpackages/page.js?v=160"></script>
 <%+footer%>

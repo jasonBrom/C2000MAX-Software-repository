@@ -13,7 +13,8 @@
     "identity": "Q17oHP//5y3UIjIRufQgRoVqFA5Yk=",
     "route": "nradioadv/network/nrdual",
     "author": "inst.",
-    "homepage": "https://github.com/jasonBrom/C2000MAX-Software-repository/tree/main/src/official-dual-pdu"
+    "homepage": "https://github.com/jasonBrom/C2000MAX-Software-repository/tree/main/src/official-dual-pdu",
+    "githubPath": "jasonBrom/C2000MAX-Software-repository/dual-pdu-1.6.4-r4/packages/nradio-3.0.1/aarch64_cortex-a53/dual-pdu/1.6.4-r4/luci-app-nradio-dual-pdu-1.6.4-r4.apk"
   },
   {
     "pkg": "luci-app-openclash",
@@ -29,6 +30,7 @@
     "identity": "Q17of+bUPlUpKgTrJWS7E4PueADqM=",
     "route": "admin/services/openclash",
     "author": "vernesong",
-    "homepage": "https://github.com/vernesong/OpenClash"
+    "homepage": "https://github.com/vernesong/OpenClash",
+    "githubPath": "vernesong/OpenClash/b51435134210ee962b5e5ca35488016097898ddc/master/luci-app-openclash-0.48.002.apk"
   }
 ]

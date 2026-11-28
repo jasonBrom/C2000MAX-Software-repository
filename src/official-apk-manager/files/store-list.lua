@@ -47,6 +47,7 @@ function M.load()
                 local original = embedded[a.pkg]
                 local same = original and original.sha256 == a.sha256
                 a.bundled = (same and original.bundled) or false
+                if same and not a.githubPath then a.githubPath = original.githubPath end
                 -- The first published snapshot predates author and homepage fields.
                 if data.revision == 1 and same then
                     a.author = a.author or original.author

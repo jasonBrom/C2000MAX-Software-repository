@@ -1,0 +1,17 @@
+#!/usr/bin/lua
+-- OpenClash 0.48 prefixes a proxy URL to the complete upstream URL. Translate
+-- its local requests into the path format accepted by the EdgeOne raw origin.
+local ip = os.getenv("REMOTE_ADDR")
+local src = os.getenv("QUERY_STRING") or ""
+local cdn = require "luci.model.nradio_store_cdn"
+local dst
+if (ip=="127.0.0.1" or ip=="::1" or ip=="::ffff:127.0.0.1") and #src<2048 and not src:find("[%s%c\\]") then
+    local path = src:match("^https://raw%.githubusercontent%.com/(.+)$")
+    if path then dst=cdn.url(cdn.providers[1],path)
+    elseif src:match("^https://github%.com/[%w_./?=&%%+~-]+$") or src:match("^https://api%.github%.com/[%w_./?=&%%+~-]+$") then
+        -- GitHub APIs and release assets have no equivalent path on a raw origin.
+        dst=src
+    end
+end
+if dst then io.write("Status: 302 Found\r\nLocation: ",dst,"\r\nCache-Control: no-store\r\n\r\n")
+else io.write("Status: 404 Not Found\r\n\r\n") end

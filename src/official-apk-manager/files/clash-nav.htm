@@ -15,3 +15,10 @@ try {
 .nr-clash-nav a:hover,.nr-clash-nav a:focus-visible{background:#82929424}
 .nr-clash-nav a[aria-current=page]{background:#207665;color:white;font-weight:600}
 </style>
+<% if active=="client" then %>
+<link rel="stylesheet" href="/luci-static/nrpackages/downloads.css?v=160">
+<section id="nr-clash-tools" aria-label="OpenClash 内核" data-url="<%=url('nradioadv','system','nrpackages')%>" data-token="<%=token%>">
+  <div class="nr-core-host"></div><div class="nr-progress" hidden></div><pre role="alert" hidden></pre>
+</section>
+<script src="/luci-static/nrpackages/downloads.js?v=160"></script>
+<% end %>

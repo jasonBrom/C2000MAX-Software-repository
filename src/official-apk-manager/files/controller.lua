@@ -14,9 +14,9 @@ function index()
     local p = entry(base, template("nrpackages"), "软件包管理", 89, true)
     p.show = true
     p.icon = "nradio-appcenter"
-    for _, name in ipairs({"list", "sources", "apps", "job", "preview", "apply", "propose", "activate"}) do
+    for _, name in ipairs({"list", "sources", "apps", "job", "preview", "apply", "propose", "activate", "cdn", "cdn_probe", "cdn_setting"}) do
         local path = {base[1], base[2], base[3], name}
-        local target = (name == "list" or name == "sources" or name == "apps" or name == "job") and call(name) or post(name)
+        local target = (name == "list" or name == "sources" or name == "apps" or name == "job" or name == "cdn") and call(name) or post(name)
         entry(path, target, nil, nil, true).leaf = true
     end
 end
@@ -47,6 +47,32 @@ end
 
 local function pkgname(s)
     return type(s) == "string" and #s <= 128 and s:match("^[%w][%w%+%._%-]*$")
+end
+
+function cdn()
+    local model=require "luci.model.nradio_store_cdn"
+    local uci=require("luci.model.uci").cursor()
+    reply({selected=model.selected().id, providers=model.providers, coreEnabled=uci:get("openclash","config","github_address_mod")==model.clash_prefix,
+        coreInstalled=fs.access("/usr/share/openclash/openclash_core.sh") or false})
+end
+
+function cdn_probe()
+    local model=require "luci.model.nradio_store_cdn"
+    local provider=model.provider(http.formvalue("provider"))
+    if not provider then return reply({error="未知下载线路。"}) end
+    local out=command({"curl","-fsS","--proto","=https","--connect-timeout","3","--max-time","5","-o","/dev/null",
+        "-w","%{http_code} %{time_starttransfer}",model.url(provider,model.catalog)})
+    local seconds=out and tonumber(out:match("^200 ([%d.]+)$"))
+    reply({ok=seconds~=nil, ms=seconds and math.floor(seconds*1000+0.5)})
+end
+
+function cdn_setting()
+    local what, value=http.formvalue("setting"),http.formvalue("value")
+    if not ((what=="provider" and require("luci.model.nradio_store_cdn").provider(value)) or
+        (what=="clash" and (value=="on" or value=="off"))) then return reply({error="无效的下载设置。"}) end
+    local out,err=command({worker,"setting",what,value})
+    if not out then return reply({error=err}) end
+    cdn()
 end
 
 local function query(from, fields, patterns)
@@ -193,7 +219,7 @@ end
 
 local function operation(action)
     local op, pkg = http.formvalue("op"), http.formvalue("pkg") or ""
-    if (op == "update" or op == "store-sync") and action == "start" then pkg=""
+    if (op == "update" or op == "store-sync" or op=="core-update") and action == "start" then pkg=""
     elseif not (op=="add" or op=="del" or op=="upgrade" or op=="store-add" or op=="store-del") or not pkgname(pkg) then
         return reply({error="无效的软件包操作"})
     elseif pkg=="luci-app-nradio-apk-manager" or
@@ -223,6 +249,28 @@ function job()
         local n=f:seek("end") or 0; f:seek("set", math.max(0,n-6000)); log=f:read("*a") or ""; f:close()
     end
     if code == -1 then log=log.."\n任务进程已经退出，请检查已安装状态。" end
-    reply({id=id, active=code==nil, code=code, log=log, indexPending=fs.access(state.."index-pending") or false,
+    local stage,path=(fs.readfile(state.."progress") or ""):match("^([^\n]+)\n([^\n]*)\n$")
+    local progress={stage=stage}
+    if path and path~="" then
+        progress.bytes=fs.stat(path,"size") or 0
+        local headers=(fs.readfile(state.."headers") or ""):lower()
+        local total
+        for line in headers:gmatch("[^\r\n]+") do
+            if line:match("^http/") then total=nil
+            else total=tonumber(line:match("^content%-length:%s*(%d+)")) or total end
+        end
+        progress.total=total
+    elseif code==nil then
+        local file=io.open(state.."apk-progress","r")
+        if file then
+            local n=file:seek("end"); file:seek("set",math.max(0,n-256))
+            local cur,max,phase=file:read("*a"):match("(%d+)/(%d+) (%a+)\n$"); file:close()
+            if cur and tonumber(max)>0 then
+                progress.percent=math.min(100,math.floor(100*tonumber(cur)/tonumber(max)))
+                if phase=="download" then progress.stage="下载软件包和依赖" end
+            end
+        end
+    end
+    reply({id=id, active=code==nil, code=code, log=log, progress=progress, indexPending=fs.access(state.."index-pending") or false,
         op=(fs.readfile(state.."operation") or ""):match("%S+")})
 end

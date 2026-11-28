@@ -6,7 +6,7 @@
   const rgb = getComputedStyle(surface).backgroundColor.match(/[\d.]+/g);
   if (rgb && rgb[3] !== '0' && .21*rgb[0]+.72*rgb[1]+.07*rgb[2] < 120) root.dataset.theme='dark';
   const el = id => document.getElementById('pk-' + id);
-  const labels = {add: '安装', del: '卸载', upgrade: '更新', 'store-add':'安装', 'store-del':'卸载', 'store-sync':'同步应用列表'};
+  const labels = {add: '安装', del: '卸载', upgrade: '更新', 'store-add':'安装', 'store-del':'卸载', 'store-sync':'同步应用列表', 'core-update':'OpenClash 内核更新'};
   const profiles = {official:'原厂软件源', '39':'imm软件源', custom:'自定义软件源'};
   let page = 1, pages = 1, serial = 0, preview = null, pending = false, active = false, lastJob = '', timer;
   let settings, scope = 'repositories', ticket, riskTimer, readUntil;
@@ -18,18 +18,9 @@
     return n;
   };
   const size = bytes => bytes >= 1048576 ? (bytes / 1048576).toFixed(1) + ' MiB' : Math.ceil(bytes / 1024) + ' KiB';
-  async function api(method, values = {}, post = false) {
-    const url = new URL(root.dataset.url + '/' + method, location.href);
-    const params = new URLSearchParams(values), opts = {cache:'no-store'};
-    if (post) { params.set('token', root.dataset.token); opts.method = 'POST'; opts.body = params; }
-    else url.search = params;
-    const response = await fetch(url, opts);
-    if (!response.ok) throw Error('HTTP ' + response.status);
-    const data = await response.json();
-    if (data.error) throw Error(data.error);
-    return data;
-  }
+  const downloads=window.NrDownloads(root), api=downloads.request;
   function buttons() {
+    downloads.busy(pending || active);
     const locked = pending || active || !settings?.mode;
     el('update').disabled = locked;
     el('manage').disabled = pending || active || !settings;
@@ -115,7 +106,12 @@
           const manage=node('a','前往原厂应用中心卸载','pk-open');manage.href=root.dataset.root.replace(/\/$/,'')+'/nradioadv/system/appcenter';manage.target='_top';controls.append(manage);
         } else action(controls,'store-del',app.pkg);
       }else if(available) action(controls,'store-add',app.pkg);
-      card.append(main,controls);frag.append(card);
+      card.append(main,controls);
+      if(app.pkg==='luci-app-openclash' && app.current) {
+        const host=node('div',null,'nr-app-core');
+        downloads.core(host,()=>start({op:'core-update'}));card.append(host);
+      }
+      frag.append(card);
     }
     if(!matches.length) frag.append(node('p',query?'没有匹配的应用。':'当前清单暂无应用。','pk-empty'));
     el('result').replaceChildren(frag);
@@ -125,12 +121,13 @@
   async function list() {
     const seq = ++serial;
     try {
+      downloads.store(scope==='store');
       el('update').textContent=scope==='store'?'刷新应用列表':'刷新索引';
       el('query').placeholder=scope==='store'?'搜索名称、包名或作者':'输入软件包名称';
       el('query').setAttribute('aria-label',el('query').placeholder);
       el('prev').parentElement.hidden=scope==='store';
       if(scope==='store'){
-        const data=await api('apps');
+        const [data]=await Promise.all([api('apps'),downloads.refresh()]);
         if(seq===serial)renderStore(Array.isArray(data.catalog)?data.catalog:[],data.revision);
         return;
       }
@@ -217,7 +214,8 @@
       active=!!d.active;
       if (d.id) {
         const title=labels[d.op] || {configure:'软件源切换',update:'索引刷新'}[d.op] || '任务';
-        el('task').hidden=!settings?.mode && !active && !was; el('log').textContent=d.log || '暂无输出';
+        downloads.progress(el('progress'),d);
+        el('task').hidden=!settings?.mode && !active && !was && d.op!=='core-update'; el('log').textContent=d.log || '暂无输出';
         el('task').dataset.state=active?'active':d.code===0?'done':'error';
         el('task-title').textContent=!active&&d.code===0&&d.indexPending?'软件源已保存，在线索引待刷新':title+(active?'中…':d.code===0?'完成':'失败');
         if (!active && submitted?.id === d.id) {
@@ -226,7 +224,7 @@
         }
         if (!active && (was || d.id !== lastJob)) {
           await sources(); await list();
-          if (was && !settings.mode && !el('source').open) openSources('未能启用此源，请检查地址、网络和签名。详细错误可在任务日志中查看。');
+          if (d.op!=='core-update' && was && !settings.mode && !el('source').open) openSources('未能启用此源，请检查地址、网络和签名。详细错误可在任务日志中查看。');
         }
         lastJob=d.id;
       }
@@ -274,7 +272,7 @@
   if(params.get('scope')==='installed'||params.get('scope')==='store')scope=params.get('scope');
   if(params.get('q'))el('query').value=params.get('q').slice(0,128);
   for(const item of el('scope').children)item.setAttribute('aria-pressed',String(item.dataset.scope===scope));
-  (async()=>{buttons(); await sources(); await poll(); if(!lastJob) await list();
+  (async()=>{buttons(); await sources(); await poll(); if(active || !lastJob) await list();
     if(!settings.mode && !active && !el('source').open) openSources();
   })().catch(error);
 })();

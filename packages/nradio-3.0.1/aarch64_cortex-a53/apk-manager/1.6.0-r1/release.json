@@ -1,0 +1,12 @@
+{
+  "package": "luci-app-nradio-apk-manager",
+  "title": "软件包管理",
+  "signingKey": "inst-apk-manager-public.pem",
+  "sha256": "205bb4dc5679f1dc313142262fde36ff78e5f47bbc3ead3c955a292537089c7b",
+  "changes": [
+    "商店下载提供商可在 EdgeOne、Cloudflare (jsDelivr) 和 GitHub 直连间切换，显示提供商图标、域名和路由器实测延迟。默认使用 o-gcdn1.w8.hk。",
+    "OpenClash 卡片和管理首页可启用 EdgeOne 内核加速，一键识别、下载和配置 ARM64 Meta 或 Smart 内核。",
+    "软件安装和内核更新显示后台任务阶段、传输进度及 APK 安装进度。重新打开页面可继续查看。",
+    "从原厂 ip-tiny 环境单独安装 OpenClash 时，安装预览会列出切换到 ip-full 的变更。"
+  ]
+}

@@ -1,7 +1,8 @@
 #!/bin/sh
 set -eu
 umask 077
-channel=https://raw.githubusercontent.com/jasonBrom/C2000MAX-Software-repository/main/catalog/store-v1.apk
+. /usr/libexec/nradio-apk/progress.sh
+channel=$(/usr/libexec/nradio-apk/store-package channel)
 cache=/etc/nradio-apk-manager/store-v1
 trust=/usr/share/nradio-apk/modules
 mkdir -p "$cache"
@@ -9,7 +10,8 @@ mkdir -p "$cache"
 for stale in "$cache"/.sync.*; do [ ! -d "$stale" ] || rm -rf "$stale"; done
 work=$(mktemp -d "$cache/.sync.XXXXXX")
 trap 'rm -rf "$work"' EXIT
-curl -fLsS --proto '=https' --proto-redir '=https' --max-filesize 1048576 --connect-timeout 8 --max-time 40 -o "$work/channel.apk" "$channel"
+transfer "$work/channel.apk" '下载商店清单' --max-filesize 1048576 --max-time 40 "$channel"
+progress '验证清单签名'
 apk --keys-dir "$trust" verify "$work/channel.apk"
 apk adbdump "$work/channel.apk" | grep -Fxq '  name: nradio-store-catalog' || { echo '清单包名不匹配。'; exit 1; }
 mkdir "$work/files"

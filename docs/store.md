@@ -23,6 +23,7 @@ python3 tools/store_catalog.py --apk "$APK" --base origin/main
 | `title`、`description`、`publisher` | 页面名称、用途与发布者 |
 | `author`、`homepage` | 可选，插件原作者或开发团队的署名，以及项目的 HTTPS 主页。转发上游插件时分别填写作者和发布者。未知的字段可以省略。 |
 | `url`、`sha256` | 固定版本的 APK 下载地址、原文件的 64 位十六进制 SHA-256 |
+| `githubPath` | 可选，填写 GitHub 原始文件路径，格式为 `所有者/仓库/标签或提交/文件路径`。三个提供商均应能取得与 `sha256` 相符的同一文件。仅有 Release 资产的条目沿用 `url`。 |
 | `route` | LuCI 相对入口，例如 `admin/services/openclash` |
 | `status` | 上架用 `active`，暂停安装和更新用 `maintenance` |
 | `maintenanceReason` | 维护时必填，页面向用户展示原因 |
@@ -34,3 +35,15 @@ python3 tools/store_catalog.py --apk "$APK" --base origin/main
 维护中仍能打开和卸载已经安装的应用。恢复上架时将状态改回 `active`。永久下架时从数组删除该条目。设备刷新后移除卡片，已经安装的软件继续保留，可通过「已安装」或登记该应用的原厂应用中心管理。
 
 每次变更都递增 `revision` 并重新签署清单。需要恢复某一历史列表时，把那一版的条目复制到新的修订号重新发布。设备拒绝较早修订、同一修订的内容冲突和验签失败的下载。APK 自身版本与清单修订号独立；应用更新只对较新版本显示更新按钮。
+
+## 下载线路与 OpenClash 内核
+
+软件包管理 1.6.0-r1 起，商店清单和带有 `githubPath` 的应用使用用户选择的线路。默认是 EdgeOne（`o-gcdn1.w8.hk`），另有 Cloudflare（jsDelivr 的 `testingcf.jsdelivr.net`）和 GitHub 直连（`raw.githubusercontent.com`）。弹窗显示路由器请求签名清单的 HTTPS 首字节时间。应用仍需通过 SHA-256 校验，安装依赖使用所选 APK 软件源。内置的双 PDU 与 ip-full 优先使用本机副本。
+
+OpenClash 内核开关独立保存。开启后，原生 GitHub 地址代理使用回环地址适配 OpenClash 0.48.002 的 URL 拼接方式，将原始文件请求重定向到 EdgeOne。GitHub API 和 Release 请求保留上游地址。路由器的本地 HTTP 服务需监听 127.0.0.1:80。关闭开关或卸载管理器会恢复先前的设置。
+
+一键操作根据 ARM64 架构、分支和 Smart 设置选择 Mihomo 内核。版本相同时复核配置，更新时校验压缩包并运行新内核检查版本，再替换文件。已运行的服务在替换后重启。小闪存模式将内核存入内存，设备重启后需要重新下载。使用独立 Oix 渠道的设备可在 OpenClash 原生更新页操作。
+
+进度按下载、校验和安装阶段显示。下载响应带有文件长度时显示百分比，APK 安装时读取包管理器自身的进度。后台任务持续到完成，重新打开页面可以继续查看。
+
+提供商图标来自 [EdgeOne](https://edgeone.ai/48.png) 和 [Cloudflare](https://www.cloudflare.com/favicon.ico)。

@@ -1,0 +1,91 @@
+#!/bin/sh
+set -eu
+umask 077
+lib=/usr/libexec/nradio-apk
+. "$lib/progress.sh"
+get() { uci -q get "openclash.config.$1" || :; }
+fail() { echo "$*" >&2; exit 1; }
+prefix=$("$lib/store-package" clash-prefix)
+work=$(mktemp -d /tmp/nradio-core.XXXXXX)
+pending=
+trap 'rm -rf "$work"; [ -z "$pending" ] || rm -f "$pending"' EXIT
+cfg() { uci -q -t "$work" "$@"; }
+current=$(get github_address_mod)
+case "$1" in
+    on)
+        [ -x /usr/share/openclash/openclash_core.sh ] && uci -q get openclash.config >/dev/null || fail '请先安装 OpenClash。'
+        [ "$current" != "$prefix" ] || exit 0
+        cfg set "openclash.config.nr_previous_cdn=$current"
+        cfg set "openclash.config.github_address_mod=$prefix"
+        cfg commit openclash; exit ;;
+    off)
+        if [ "$current" = "$prefix" ]; then
+            previous=$(get nr_previous_cdn)
+            if [ -n "$previous" ]; then cfg set "openclash.config.github_address_mod=$previous"
+            else cfg delete openclash.config.github_address_mod; fi
+        fi
+        cfg delete openclash.config.nr_previous_cdn || :
+        [ ! -f "$work/openclash" ] || cfg commit openclash
+        exit 0 ;;
+    update) [ "$current" = "$prefix" ] || fail '请先开启 EdgeOne 内核加速。' ;;
+    *) exit 2 ;;
+esac
+[ -x /usr/share/openclash/openclash_core.sh ] || fail '请先安装 OpenClash。'
+progress '识别内核架构和分支'
+case "$(uname -m)" in aarch64|arm64) arch=linux-arm64 ;; *) fail '此版本适用于 C2000MAX ARM64。' ;; esac
+[ -z "$(get oix_token)" ] || fail 'Oix 是独立发行渠道，当前 EdgeOne 源提供 Meta 和 Smart 内核。请在 OpenClash 更新页管理 Oix。'
+branch=$(get release_branch); branch=${branch:-master}
+case "$branch" in master|dev) ;; *) fail "无法识别 OpenClash 分支 $branch。" ;; esac
+kind=meta; coretype=Meta; line=1
+smart=$(get smart_enable)
+if [ "$smart" = 1 ] || { [ -z "$smart" ] && [ "$(get core_type)" = Smart ]; }; then kind=smart; coretype=Smart; line=2; fi
+base="https://$("$lib/store-package" clash-host)/vernesong/OpenClash/core/$branch"
+exec 8>/tmp/lock/openclash_core.lock
+flock -n 8 || fail 'OpenClash 正在更新内核，请稍后重试。'
+transfer "$work/versions" '检查上游内核版本' --max-time 25 --max-filesize 8192 "$base/core_version"
+version=$(sed -n "${line}p" "$work/versions" | tr -d '\r')
+case "$version" in ''|*[!a-zA-Z0-9.+_~-]*) fail '内核版本响应无效。' ;; esac
+directory=/etc/openclash/core
+[ "$(get small_flash_memory)" != 1 ] || directory=/tmp/etc/openclash/core
+binary_version() { "$1" -v 2>/dev/null | awk 'NR==1 {print $3}'; }
+configure_core() {
+    cfg set "openclash.config.core_version=$arch" && cfg set "openclash.config.core_type=$coretype" || return 1
+    if [ "$directory" = /tmp/etc/openclash/core ]; then cfg set openclash.config.small_flash_memory=1 || return 1; fi
+    cfg commit openclash
+}
+echo "$coretype · $arch · $version"
+if [ -x "$directory/clash_meta" ] && [ "$(binary_version "$directory/clash_meta")" = "$version" ]; then
+    progress '核对内核配置'; configure_core; echo "已是最新版本 $version。"; exit 0
+fi
+transfer "$work/core.tar.gz" "下载 $coretype 内核" --max-time 240 "$base/$kind/clash-$arch.tar.gz"
+progress '校验并解压内核'
+gzip -t "$work/core.tar.gz" || fail '内核压缩包校验失败。'
+member=$(tar tzf "$work/core.tar.gz" | awk '$0=="clash" || $0=="./clash" {print}')
+case "$member" in clash|./clash) ;; *) fail '内核压缩包内容不匹配。' ;; esac
+tar xOzf "$work/core.tar.gz" "$member" > "$work/clash"
+rm -f "$work/core.tar.gz"
+chmod 755 "$work/clash"
+[ "$(binary_version "$work/clash")" = "$version" ] || fail '内核架构或版本验证失败，请稍后重试。'
+progress '安装并配置内核'
+needed=$(du -k "$work/clash" | awk '{print $1}')
+if [ "$directory" = /etc/openclash/core ] && [ "$(df -Pk /etc/openclash | awk 'END{print $4}')" -lt $((needed+1024)) ]; then
+    directory=/tmp/etc/openclash/core
+    echo '闪存空间不足，使用 OpenClash 小闪存模式。内核保存在内存，重启后需重新下载。'
+fi
+mkdir -p "$directory"
+pending=$(mktemp "$directory/.nr-core.XXXXXX")
+mv -f "$work/clash" "$pending"
+target="$directory/clash_meta"
+if [ -f "$target" ]; then ln "$target" "$directory/.nr-previous.$$"; fi
+mv -f "$pending" "$target"; pending=
+if ! configure_core; then
+    if [ -e "$directory/.nr-previous.$$" ]; then mv -f "$directory/.nr-previous.$$" "$target"; else rm -f "$target"; fi
+    fail '保存配置失败，已撤销本次内核替换。'
+fi
+rm -f "$directory/.nr-previous.$$"
+flock -u 8; exec 8>&-
+if pidof clash >/dev/null || pidof clash_meta >/dev/null; then
+    progress '重启已运行的 OpenClash'
+    /etc/init.d/openclash restart || fail '内核已安装，OpenClash 重启失败，请检查服务日志。'
+fi
+echo "$coretype $version 已安装到 $target。"

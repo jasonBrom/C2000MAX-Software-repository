@@ -10,7 +10,7 @@ import subprocess
 import tempfile
 
 NAME = "luci-app-nradio-apk-manager"
-VERSION = "1.5.1-r1"
+VERSION = "1.6.0-r1"
 FILES = Path(__file__).resolve().parent / "files"
 
 
@@ -31,6 +31,14 @@ def build(sdk, output, key, adblock=False, kernel_feed=None, luci_feed=None, rel
             "controller.lua": "usr/lib/lua/luci/controller/nradio_adv/nrpackages.lua",
             "view.htm": "usr/lib/lua/luci/view/nrpackages.htm",
             "page.js": "www/luci-static/nrpackages/page.js",
+            "downloads.js": "www/luci-static/nrpackages/downloads.js",
+            "downloads.css": "www/luci-static/nrpackages/downloads.css",
+            "cloudflare.png": "www/luci-static/nrpackages/cloudflare.png",
+            "edgeone.png": "www/luci-static/nrpackages/edgeone.png",
+            "cdn.lua": "usr/lib/lua/luci/model/nradio_store_cdn.lua",
+            "clash-core": "usr/libexec/nradio-apk/clash-core",
+            "progress.sh": "usr/libexec/nradio-apk/progress.sh",
+            "nr-edgeone": "www/cgi-bin/nr-edgeone",
             "style.css": "www/luci-static/nrpackages/style.css",
             "transaction": "usr/libexec/nradio-apk/transaction",
             "refresh": "usr/libexec/nradio-apk/refresh",
@@ -67,7 +75,7 @@ def build(sdk, output, key, adblock=False, kernel_feed=None, luci_feed=None, rel
                                    "DESCRIPTION": descriptions[0], "ICON": "app_default.png" if adblock else "nrpackages.png"}.items():
                     data = data.replace(f"@{tag}@", value)
                 dest.write_text(data)
-            dest.chmod(0o755 if source in {"transaction", "apk", "catalog", "refresh", "store-package", "store-sync", "store-hook", "sync-apps"} else 0o644)
+            dest.chmod(0o755 if source in {"transaction", "clash-core", "nr-edgeone", "apk", "catalog", "refresh", "store-package", "store-sync", "store-hook", "sync-apps"} else 0o644)
         if not adblock:
             releases = (releases or FILES.parent.parent / "output").resolve()
             signer = subprocess.check_output(["openssl", "pkey", "-in", key, "-pubout"])
@@ -159,6 +167,8 @@ def build(sdk, output, key, adblock=False, kernel_feed=None, luci_feed=None, rel
                     body += "/usr/libexec/nradio-adblock/catalog </dev/null >/dev/null 2>&1 &\n"
                 path.write_text(body + "exit 0\n")
             args += ["--script", f"{hook}:{path}"]
+        if not adblock:
+            args += ["--script", f"pre-deinstall:{FILES / 'pre-deinstall'}"]
         subprocess.run(args, check=True)
         output.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(artifact, output / artifact.name)

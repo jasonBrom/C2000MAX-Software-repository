@@ -2,6 +2,10 @@
 local fs = require "nixio.fs"
 local json = require "luci.jsonc"
 local list = require "luci.model.nradio_store_list"
+local cdn = require "luci.model.nradio_store_cdn"
+if arg[1]=="channel" then print(assert(cdn.url(cdn.selected(),cdn.catalog)));os.exit(0) end
+if arg[1]=="clash-prefix" then print(cdn.clash_prefix);os.exit(0) end
+if arg[1]=="clash-host" then print(cdn.providers[1].domain);os.exit(0) end
 if arg[1] == "validate" then
     local data = json.parse(fs.readfile(arg[2]) or "")
     if not list.valid(data) then os.exit(1) end
@@ -37,10 +41,11 @@ for _,app in ipairs(apps) do
         elseif arg[2] == "bundled" then os.exit(app.bundled and 0 or 1)
         elseif arg[2] == "remove-notice" then print(app.removeNotice or "")
         elseif arg[2] == "download" then
-            print(app.url)
+            local mirror = cdn.url(cdn.selected(),app.githubPath)
+            print(mirror or app.url)
             print(app.pkg .. "-" .. app.version .. ".apk")
             print(app.sha256)
-            print(app.assetApi or "")
+            print((not mirror and app.assetApi) or "")
         else os.exit(2) end
         os.exit(0)
     end

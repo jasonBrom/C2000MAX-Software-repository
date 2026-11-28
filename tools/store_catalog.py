@@ -32,7 +32,7 @@ def validate(data):
     seen = set()
     for app in data["apps"]:
         required = {"pkg", "title", "publisher", "description", "status", "version", "url", "sha256", "route"}
-        optional = {"author", "homepage", "logo", "assetApi", "removeNotice", "maintenanceReason"}
+        optional = {"author", "homepage", "logo", "assetApi", "githubPath", "removeNotice", "maintenanceReason"}
         require(required <= app.keys() <= required | optional, f"Unexpected or missing fields: {app.keys()}")
         for k, v in app.items():
             require(isinstance(v, str) and 0 < len(v) <= 1024 and all(ord(c) >= 32 for c in v), k)
@@ -47,6 +47,10 @@ def validate(data):
                 (app["status"] != "maintenance" or app.get("maintenanceReason")), f"{pkg}: maintenance state")
         if "logo" in app:
             require(re.fullmatch(r"/luci-static/nrpackages/[a-z0-9-]+\.png", app["logo"]), f"{pkg}: logo")
+        if "githubPath" in app:
+            path = app["githubPath"]
+            require(re.fullmatch(r"([a-zA-Z0-9_.-]+/){3}[a-zA-Z0-9_+./~-]+", path)
+                    and ".." not in path and "//" not in path, f"{pkg}: githubPath")
         for field in ("url", "assetApi", "homepage"):
             if field in app:
                 u = urllib.parse.urlsplit(app[field])

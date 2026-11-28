@@ -1,5 +1,6 @@
 #!/bin/sh
 set -eu
+if [ "${NR_APK_PROGRESS:-}" = 1 ]; then set -- --progress-fd 7 "$@"; fi
 profile=${NR_APK_PROFILE:-/etc/nradio-apk-manager/profile}
 mode=
 if [ -f "$profile" ]; then IFS= read -r mode < "$profile"; fi
