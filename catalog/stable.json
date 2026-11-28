@@ -19,13 +19,13 @@
       "id": "apk-manager",
       "title": "软件包管理",
       "package": "luci-app-nradio-apk-manager",
-      "version": "1.9.7-r1",
+      "version": "1.9.8-r1",
       "firmware": "nradio-3.0.1",
       "architecture": "aarch64_cortex-a53",
-      "tag": "apk-manager-1.9.7-r1",
-      "path": "packages/nradio-3.0.1/aarch64_cortex-a53/apk-manager/1.9.7-r1/luci-app-nradio-apk-manager-1.9.7-r1.apk",
-      "url": "https://github.com/jasonBrom/C2000MAX-Software-repository/releases/download/apk-manager-1.9.7-r1/luci-app-nradio-apk-manager-1.9.7-r1.apk",
-      "sha256": "63f776f537681816145e7abf80c2994503647bb5d029e8ae1c5298fc56f9c0d5",
+      "tag": "apk-manager-1.9.8-r1",
+      "path": "packages/nradio-3.0.1/aarch64_cortex-a53/apk-manager/1.9.8-r1/luci-app-nradio-apk-manager-1.9.8-r1.apk",
+      "url": "https://github.com/jasonBrom/C2000MAX-Software-repository/releases/download/apk-manager-1.9.8-r1/luci-app-nradio-apk-manager-1.9.8-r1.apk",
+      "sha256": "f1611801ee8c350b8ec87e395040cedb508bcc610dc4f2b421e9c0f85caf5954",
       "signingKey": "keys/inst-apk-manager-public.pem"
     },
     {
@@ -45,13 +45,13 @@
       "id": "uu-gamebooster",
       "title": "网易 UU 游戏加速器",
       "package": "luci-app-uugamebooster",
-      "version": "1.0.0-r19",
+      "version": "1.1.0-r1",
       "firmware": "nradio-3.0.1",
       "architecture": "aarch64_cortex-a53",
-      "tag": "uu-gamebooster-1.0.0-r19",
-      "path": "packages/nradio-3.0.1/aarch64_cortex-a53/uu-gamebooster/1.0.0-r19/luci-app-uugamebooster-1.0.0-r19.apk",
-      "url": "https://github.com/jasonBrom/C2000MAX-Software-repository/releases/download/uu-gamebooster-1.0.0-r19/luci-app-uugamebooster-1.0.0-r19.apk",
-      "sha256": "0a76ca3c87ed88b87ea87951965dd7e22c17b7119a942371bb30b3d76c11b32e",
+      "tag": "uu-gamebooster-1.1.0-r1",
+      "path": "packages/nradio-3.0.1/aarch64_cortex-a53/uu-gamebooster/1.1.0-r1/luci-app-uugamebooster-1.1.0-r1.apk",
+      "url": "https://github.com/jasonBrom/C2000MAX-Software-repository/releases/download/uu-gamebooster-1.1.0-r1/luci-app-uugamebooster-1.1.0-r1.apk",
+      "sha256": "d7999f23046e67cca1b252d518639397c989bfb6ebbca32721c0ed5dfbe69779",
       "signingKey": "keys/inst-apk-manager-public.pem"
     }
   ]

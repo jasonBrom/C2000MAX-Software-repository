@@ -1,0 +1,10 @@
+{
+  "package": "luci-app-uugamebooster",
+  "title": "网易 UU 游戏加速器",
+  "signingKey": "inst-apk-manager-public.pem",
+  "sha256": "d7999f23046e67cca1b252d518639397c989bfb6ebbca32721c0ed5dfbe69779",
+  "changes": [
+    "重做设置和手机绑定页面，使用网易 UU 主机加速图标。",
+    "可在 OpenWrt ARM64 和 H3C NX30 Pro 核心之间切换，停用和卸载会清理插件运行状态。"
+  ]
+}

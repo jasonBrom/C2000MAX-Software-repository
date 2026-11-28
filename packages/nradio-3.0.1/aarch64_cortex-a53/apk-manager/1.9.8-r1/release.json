@@ -1,0 +1,9 @@
+{
+  "package": "luci-app-nradio-apk-manager",
+  "title": "软件包管理",
+  "signingKey": "inst-apk-manager-public.pem",
+  "sha256": "f1611801ee8c350b8ec87e395040cedb508bcc610dc4f2b421e9c0f85caf5954",
+  "changes": [
+    "随管理器提供 UU 主机加速图标，浏览商店时即可显示。"
+  ]
+}

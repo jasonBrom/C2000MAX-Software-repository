@@ -2,7 +2,8 @@
 # Stock port of the OpenWrt / Jason_Brom V39 launcher. Apache-2.0.
 umask 077
 RUNDIR=/tmp/uu
-PLATFORM=openwrt-aarch64
+PLATFORM=
+CORE_NAME=
 PROG=$RUNDIR/uuplugin
 GUARDIAN=$RUNDIR/xuplugin-guardian
 HASH_MANIFEST=$RUNDIR/.bundle.sha256
@@ -116,6 +117,9 @@ archive_layout_valid() {
 	actual="$(tar -tzf "$file" 2>/dev/null |
 		sed 's#^\./##; /^$/d' | LC_ALL=C sort)" || return 1
 	case "$type" in
+		h3c-nx30pro)
+			expected="$(printf '%s\n' uu.conf uuplugin xuplugin-guardian | LC_ALL=C sort)"
+			;;
 		openwrt-aarch64)
 			expected="$(printf '%s\n' uu.conf uuplugin xtables-nft-multi \
 				xuplugin-guardian | LC_ALL=C sort)"
@@ -354,10 +358,10 @@ cleanup_mark_to_main() {
 	case "$mark" in 0|0x0|0X0) return 0 ;; esac
 	for family in -4 -6; do
 		[ -f "$RUNDIR/.rules-before" ] || return 1
-		grep -Eq "^$family .*fwmark[[:space:]]+$mark.*lookup[[:space:]]+main" "$RUNDIR/.rules-before" && continue
+		grep -Eq "^$family .*fwmark[[:space:]]+$mark[[:space:]].*lookup[[:space:]]+(main|254)([[:space:]]|$)" "$RUNDIR/.rules-before" && continue
 		tries=0
 		while "$IP_FULL" "$family" rule show 2>/dev/null |
-			grep -Eq "fwmark[[:space:]]+$mark.*lookup[[:space:]]+main"; do
+			grep -Eq "fwmark[[:space:]]+$mark[[:space:]].*lookup[[:space:]]+(main|254)([[:space:]]|$)"; do
 			"$IP_FULL" "$family" rule del fwmark "$mark" lookup main \
 				>/dev/null 2>&1 || return 1
 			tries=$((tries + 1))
@@ -402,7 +406,7 @@ remove_stage() {
 }
 
 prepare_bundle() {
-	if [ -f "$HASH_MANIFEST" ] && bundle_hashes_valid; then return 0; fi
+	if grep -Fxq "type=$PLATFORM" "$RUNDIR/.official-source" 2>/dev/null && bundle_hashes_valid; then return 0; fi
 	stage=$(mktemp -d "$RUNDIR/.install.XXXXXX") || return 1
 	download_official_bundle "$PLATFORM" "$stage" || return 1
 	rm -f "$HASH_MANIFEST" || return 1
@@ -554,8 +558,31 @@ cleanup() {
 	fi
 }
 
+h3c_identity() {
+	local mac model hardware
+	mac=$(cat "$SYS_CLASS_NET/br-lan/address") || return 1
+	printf '%s' "$mac" | grep -Eq '^([[:xdigit:]]{2}:){5}[[:xdigit:]]{2}$' || return 1
+	hardware=$(uci -q get oem.board.hardware_version | tr -cd 'A-Za-z0-9 ._()+/-' | cut -c1-64)
+	model=$(tr -cd 'A-Za-z0-9 ._:+()/-' < /tmp/sysinfo/model 2>/dev/null | cut -c1-64)
+	{
+		printf 'productname=%s\nethaddr=%s\nmanucode=%s\n' "${model:-C2000MAX}" "$mac" "$mac"
+		if [ -n "$hardware" ]; then printf 'hardversion=%s\n' "$hardware"; fi
+	} > "$RUNDIR/h3c_info"
+}
+
+h3c_hnat() {
+	lock_launcher 3 || return 1
+	[ -f "$RUNDIR/.stock-owner" ] && [ -f "$NATIVE_BLOCK" ] &&
+		grep -Fxq 'type=h3c-nx30pro' "$RUNDIR/.official-source" || return 1
+	[ "$1" = --check-hnat ] && return 0
+	# A pre-existing native block belongs to its original owner.
+	[ "$NATIVE_BLOCK" -ef "$RUNDIR/.hnat-owner" ] || return 0
+	/sbin/mtkhnat -b >/dev/null 2>&1 && [ "$NATIVE_BLOCK" -ef "$RUNDIR/.hnat-owner" ]
+}
+
 main() {
 	case "${1:-}" in
+		--check-hnat|--refresh-hnat) h3c_hnat "$1"; return $? ;;
 		--core-running) runtime_process_running "$PROG"; return $? ;;
 		--cleanup-only|'') ;;
 		*) return 2 ;;
@@ -566,6 +593,12 @@ main() {
 	if [ "${1:-}" = --cleanup-only ]; then
 		rm -f "$STATE_FILE"; return 0
 	fi
+	PLATFORM=$(uci -q get uuplugin.uuplugin.platform) || PLATFORM=openwrt-aarch64
+	case "$PLATFORM" in
+		openwrt-aarch64) CORE_NAME='OpenWrt ARM64' ;;
+		h3c-nx30pro) CORE_NAME='H3C NX30 Pro' ;;
+		*) state '未知的加速核心，请重新选择'; return 1 ;;
+	esac
 	mkdir -m 700 "$RUNDIR" || { state '运行目录已被其他程序占用'; return 1; }
 	touch "$RUNDIR/.stock-owner" || return 1
 	trap 'remove_stage; cleanup' EXIT
@@ -574,15 +607,18 @@ main() {
 	if [ ! -e /var/tmp/uu ] && [ ! -L /var/tmp/uu ]; then ln -s "$RUNDIR" /var/tmp/uu || return 1; fi
 	[ /var/tmp/uu -ef "$RUNDIR" ] || return 1
 	while ! network_ready; do state '等待局域网和 IPv4 默认路由'; sleep 8 9>&-; done
-	state '正在从网易下载并校验 OpenWrt ARM64 核心'
+	state "正在从网易下载并校验 $CORE_NAME 核心"
 	until prepare_bundle; do
 		state "${DOWNLOAD_FAILURE_STATE:-核心下载或校验失败，30 秒后重试}"
 		remove_stage; stage=; archive=
 		sleep 30 9>&-
 	done
 	prepare_netfilter || { state '无法载入原厂内核所需的 TUN、TPROXY 或 socket 匹配组件'; return 1; }
+	if [ "$PLATFORM" = h3c-nx30pro ]; then
+		h3c_identity || { state '无法读取路由器的局域网信息'; return 1; }
+	fi
 	save_network && hold_acceleration || { state '无法保存或暂停原厂流量加速'; return 1; }
-	state 'OpenWrt ARM64 核心已就绪，等待 UU 主机加速 App'
+	state "$CORE_NAME 核心已就绪，等待 UU 主机加速 App"
 	cd "$RUNDIR" || return 1
 	PATH="$RUNDIR/bin"; export PATH
 	unlock_launcher || return 1

@@ -1,6 +1,8 @@
 #!/bin/sh
 set -eu
 umask 077
+unset IPTABLES_LIB_DIR IP6TABLES_LIB_DIR
+export XTABLES_LIBDIR=/tmp/uu/extensions
 exec 8>/var/lock/uu-stock-xt.lock
 flock -x 8
 exec /usr/bin/lua /usr/libexec/uu-stock/xt.lua "$@"

@@ -1,0 +1,6 @@
+#!/bin/sh
+case "$#:$1" in
+  0:) exec /usr/libexec/uuplugin-launcher --refresh-hnat ;;
+  1:--check) exec /usr/libexec/uuplugin-launcher --check-hnat ;;
+  *) exit 2 ;;
+esac

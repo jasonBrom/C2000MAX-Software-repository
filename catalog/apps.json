@@ -2,8 +2,8 @@
   "schema": 1,
   "firmware": "nradio-3.0.1",
   "architecture": "aarch64_cortex-a53",
-  "revision": 15,
-  "manager": "1.9.7-r1",
+  "revision": 16,
+  "manager": "1.9.8-r1",
   "apps": [
     {
       "pkg": "luci-app-nradio-dual-pdu",
@@ -41,18 +41,19 @@
     {
       "pkg": "luci-app-uugamebooster",
       "title": "网易 UU 游戏加速器",
-      "version": "1.0.0-r19",
+      "version": "1.1.0-r1",
       "description": "使用 UU 主机加速 App 绑定路由器，为局域网中的游戏设备加速。",
       "removeNotice": "卸载会停止 UU，删除下载的核心、运行数据和本机启用设置，清理 UU 的规则并释放其持有的流量加速锁。",
       "publisher": "inst.",
-      "url": "https://github.com/jasonBrom/C2000MAX-Software-repository/releases/download/uu-gamebooster-1.0.0-r19/luci-app-uugamebooster-1.0.0-r19.apk",
-      "sha256": "0a76ca3c87ed88b87ea87951965dd7e22c17b7119a942371bb30b3d76c11b32e",
+      "url": "https://github.com/jasonBrom/C2000MAX-Software-repository/releases/download/uu-gamebooster-1.1.0-r1/luci-app-uugamebooster-1.1.0-r1.apk",
+      "sha256": "d7999f23046e67cca1b252d518639397c989bfb6ebbca32721c0ed5dfbe69779",
       "route": "nradioadv/network/uuplugin",
       "status": "active",
       "author": "Openwrt.org / Jason_Brom（39 适配） / 网易 UU（核心）",
       "homepage": "https://github.com/jasonBrom/immortalwrt-c2000-max/tree/4adc8966f766ece17b739d468b42ac301ec7fa0f/package/custom/luci-app-uugamebooster",
       "migrationSource": "C2000MAX 39 固件 · luci-app-uugamebooster 1.0-r18",
-      "githubPath": "jasonBrom/C2000MAX-Software-repository/uu-gamebooster-1.0.0-r19/packages/nradio-3.0.1/aarch64_cortex-a53/uu-gamebooster/1.0.0-r19/luci-app-uugamebooster-1.0.0-r19.apk"
+      "githubPath": "jasonBrom/C2000MAX-Software-repository/uu-gamebooster-1.1.0-r1/packages/nradio-3.0.1/aarch64_cortex-a53/uu-gamebooster/1.1.0-r1/luci-app-uugamebooster-1.1.0-r1.apk",
+      "logo": "/luci-static/nrpackages/uu-gamebooster.png"
     }
   ]
 }

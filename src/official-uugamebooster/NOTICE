@@ -7,3 +7,5 @@ are distributed under the licenses of their respective upstream projects.
 See licenses/ and README.md for source and build inputs.
 NetEase UU and its mobile app are products of NetEase. The installer downloads
 the original NetEase core separately. The QR images are from the V39 package.
+The console app logo belongs to NetEase UU (https://uu.163.com/res/img/console/app_icon.jpg).
+The compiled stylesheet uses Tailwind CSS and daisyUI (MIT). See licenses/ui.txt.

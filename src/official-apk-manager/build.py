@@ -10,7 +10,7 @@ import subprocess
 import tempfile
 
 NAME = "luci-app-nradio-apk-manager"
-VERSION = "1.9.7-r1"
+VERSION = "1.9.8-r1"
 FILES = Path(__file__).resolve().parent / "files"
 
 
@@ -134,6 +134,7 @@ def build(sdk, output, key, adblock=False, kernel_feed=None, luci_feed=None, rel
                             "-o", bundled / "packages.adb", *sorted(bundled.glob("*.apk"))],check=True)
             subprocess.run([apktool, "--keys-dir", feed, "verify", bundled / "packages.adb"],check=True)
             shutil.copyfile(FILES.parent.parent / "official-dual-pdu/files/icon.png", stage / "www/luci-static/nrpackages/dual-pdu.png")
+            shutil.copyfile(FILES.parent.parent / "official-uugamebooster/files/icon.png", stage / "www/luci-static/nrpackages/uu-gamebooster.png")
             for app in catalog:
                 filename = f"{app['pkg']}-{app['version']}.apk"
                 directory = bundled if app.get("bundled") else feed

@@ -17,6 +17,7 @@ echo "f4058a98ad49b4e52c304bc3f6ea02b915832c47a6643fd6ce771be977ebafb3  $linux/M
 echo "c9df3ef20f9f0393ba5f63e413a0c11d961413636b4ca3956e61a623ca4570cf  $linux/.config" | sha256sum -c -
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
+version=1.1.0-r1
 ext="$work/modules"; root="$work/root"; lib="$root/usr/libexec/uu-stock"; luci="$root/usr/lib/lua/luci"
 mkdir -p "$ext" "$lib" "$out" "$work/ip"
 cp "$src/kmods/Makefile" "$linux/net/ipv4/netfilter/nf_socket_ipv4.c" \
@@ -39,12 +40,14 @@ install -Dm755 "$src/files/service" "$root/usr/libexec/uuplugin-service"
 install -m755 "$src/files/xt-rule" "$src/pkg/refresh" "$lib/"
 install -m644 "$src/files/xt.lua" "$lib/"
 install -Dm644 "$src/files/controller.lua" "$luci/controller/nradio_adv/uuplugin.lua"
-install -Dm644 "$src/files/model.lua" "$luci/model/cbi/uuplugin.lua"
-install -Dm644 "$src/files/status.htm" "$luci/view/uuplugin/uuplugin_status.htm"
-install -Dm644 "$src/files/qcode.htm" "$luci/view/uuplugin/uuplugin_qcode.htm"
+install -Dm755 "$src/files/uuclearnat" "$root/usr/bin/uuclearnat"
+install -Dm644 "$src/files/advanced.htm" "$luci/view/uuplugin/advanced.htm"
+install -Dm644 "$src/files/settings.html" "$luci/view/uuplugin/settings.htm"
+sed -i "s/@VERSION@/$version/g" "$luci/view/uuplugin/settings.htm"
+install -Dm644 -t "$root/www/luci-static/uuplugin" "$src/files/settings.css" "$src/files/settings.js"
 install -Dm644 -t "$root/www/luci-static/uuplugin" "$src/files/"*.png
 install -Dm644 -t "$root/usr/share/licenses/luci-app-uugamebooster" "$src/licenses/"* "$src/NOTICE"
-pkg=luci-app-uugamebooster; version=1.0.0-r19
+pkg=luci-app-uugamebooster
 fakeroot "$apk" mkpkg -I "name:$pkg" -I "version:$version" -I arch:aarch64_cortex-a53 \
 	-I 'description:NetEase UU game acceleration for stock C2000MAX 3.0.1' \
 	-I 'maintainer:inst.' -I 'license:Apache-2.0 AND GPL-2.0-only' \
