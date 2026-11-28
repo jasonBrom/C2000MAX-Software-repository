@@ -13,6 +13,13 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: Check proposed store entries
+        shell: bash
+        run: |
+          shopt -s nullglob
+          for entry in submissions/*.json; do
+            python3 tools/store_catalog.py --check-entry "$entry"
+          done
       - name: Verify artifacts, catalog and immutable versions
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}

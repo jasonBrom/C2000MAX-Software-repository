@@ -4,9 +4,10 @@ set -eu
 pkg=@PACKAGE@
 state=/tmp/@STATE@
 umask 077
+[ -f /usr/libexec/@LIBDIR@/catalog ] || exit 0
 mkdir -p "$state"
 delta=$(mktemp -d "$state/catalog.XXXXXX")
-trap 'rm -f "$delta/appcenter"; rmdir "$delta" 2>/dev/null || :' EXIT
+trap 'rm -f "$delta/appcenter"; rmdir "$delta" 2>/dev/null || :; if [ ! -f /usr/libexec/@LIBDIR@/catalog ]; then rmdir "$state" 2>/dev/null || :; fi' EXIT
 sections() {
     uci -q -X -t "$delta" show appcenter | sed -n "s/^\(appcenter\.[[:alnum:]_]*\)\.$1='$pkg'$/\1/p"
 }

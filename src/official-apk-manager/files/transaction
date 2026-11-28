@@ -210,6 +210,7 @@ plan() {
         echo '上游 LuCI 运行库与原厂后台存在文件冲突，会导致 HTTP 502。请使用原厂软件源或 imm软件源中的原厂适配版 luci-compat。'
         return 1
     fi
+    case "$op" in del|store-del) "$storemeta" "$pkg" remove-notice >> "$1" || : ;; esac
 }
 preview_hash() {
     { printf '%s\n' "$op" "$pkg" "${catalog_dir:-}" "${pin:-}"; cat "$config/profile" "$1"; } | sha256sum | cut -d' ' -f1
@@ -221,7 +222,7 @@ case "$mode" in
         trap 'rm -f "$tmp"' EXIT
         plan "$tmp" || exit 1
         preview_hash "$tmp"; cat "$tmp"
-        case "$op" in del|store-del) "$storemeta" "$pkg" remove-notice || : ;; esac ;;
+        ;;
     start)
         digest=${4:-}
         lock

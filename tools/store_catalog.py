@@ -34,12 +34,13 @@ def validate(data):
         require(isinstance(data["manager"], str) and re.fullmatch(r"\d+\.\d+\.\d+-r\d+", data["manager"]), "Invalid manager version")
     seen = set()
     for app in data["apps"]:
-        required = {"pkg", "title", "publisher", "description", "status", "version", "url", "sha256", "route"}
-        optional = {"author", "homepage", "logo", "assetApi", "githubPath", "removeNotice", "maintenanceReason"}
+        required = {"pkg", "title", "publisher", "description", "status", "version", "url", "sha256", "route", "removeNotice"}
+        optional = {"author", "homepage", "logo", "assetApi", "githubPath", "maintenanceReason"}
         require(required <= app.keys() <= required | optional, f"Unexpected or missing fields: {app.keys()}")
         for k, v in app.items():
             require(isinstance(v, str) and 0 < len(v) <= 1024 and all(ord(c) >= 32 for c in v), k)
         pkg = app["pkg"]
+        require(app["removeNotice"].strip(), f"{pkg}: describe what uninstall removes or keeps")
         require(re.fullmatch(r"luci-app-[a-z0-9][a-z0-9+.-]{0,100}", pkg)
                 and pkg != "luci-app-nradio-apk-manager" and pkg not in seen, f"Invalid/duplicate package {pkg}")
         seen.add(pkg)
@@ -152,12 +153,23 @@ def fetch_archive(app, dest, archives):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--manifest", type=Path, default=ROOT / "catalog/apps.json")
+    parser.add_argument("--check-entry", type=Path, help="validate one proposed application without a signing key")
     parser.add_argument("--apk", default="apk")
     parser.add_argument("--build", metavar="PRIVATE_KEY", type=Path)
     parser.add_argument("--archives", action="append", type=Path, default=[])
     parser.add_argument("--base", help="git revision used to check version progression")
     args = parser.parse_args()
     data = json.loads(args.manifest.read_text(encoding="utf8"))
+    if args.check_entry:
+        entry = json.loads(args.check_entry.read_text(encoding="utf8"))
+        require(isinstance(entry, dict) and entry.get("pkg") == args.check_entry.stem,
+                "Name the proposal <APK package name>.json")
+        previous = next((app for app in data["apps"] if app["pkg"] == entry["pkg"]), None)
+        validate(dict(data, apps=[app for app in data["apps"] if app is not previous] + [entry]))
+        if previous and entry["version"] == previous["version"]:
+            require(entry["sha256"] == previous["sha256"], "Changed APK needs a new package version")
+        print(f"Validated proposed entry {entry['pkg']}")
+        return
     validate(data)
     if "manager" in data and args.manifest.resolve() == ROOT / "catalog/apps.json":
         stable = json.loads((ROOT / "catalog/stable.json").read_bytes())["apps"]

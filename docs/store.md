@@ -34,7 +34,7 @@ python3 tools/store_catalog.py --apk "$APK" --base origin/main
 | `route` | LuCI 相对入口，例如 `admin/services/openclash` |
 | `status` | 上架用 `active`，暂停安装和更新用 `maintenance` |
 | `maintenanceReason` | 维护时必填，页面向用户展示原因 |
-| `removeNotice` | 可选，卸载预览显示的数据删除、备份提示 |
+| `removeNotice` | 必填。写明卸载会删除或保留哪些数据、是否需要备份。只读插件也应写明只移除入口和程序文件。 |
 | `logo`、`assetApi` | 可选，管理器内的图标路径和 GitHub Release 资产 API 备用下载地址。省略图标时使用默认图标 |
 
 ## 暂停、下架和回退
@@ -42,6 +42,19 @@ python3 tools/store_catalog.py --apk "$APK" --base origin/main
 维护中仍能打开和卸载已经安装的应用。恢复上架时将状态改回 `active`。永久下架时从数组删除该条目。设备刷新后移除卡片，已经安装的软件继续保留，可通过「已安装」或登记该应用的原厂应用中心管理。
 
 每次变更都递增 `revision` 并重新签署清单。需要恢复某一历史列表时，把那一版的条目复制到新的修订号重新发布。设备拒绝较早修订、同一修订的内容冲突和验签失败的下载。APK 自身版本与清单修订号独立；应用更新只对较新版本显示更新按钮。
+
+## 卸载行为
+
+| 插件 | 卸载结果 |
+| --- | --- |
+| 双 PDU 分流 | 先关闭第二路，撤销插件管理的 USB、网络、DNS 和防火墙设置，再移除插件规则、备份和临时目录。恢复尚未完成时保留恢复记录。安装时加入系统的 `ip-full` 继续可用。需要保留规则时，先备份 `/etc/nradio-pdu/policy`。 |
+| OpenClash | 卸载会删除订阅、配置和 Mihomo 内核。管理器同时清理本次卸载生成的临时副本与安装包缓存。已有的独立备份可继续保留。请在卸载前导出需要的订阅和配置。 |
+| 软件包管理器 | 从原厂应用中心卸载。移除管理器自己的软件源选择、自定义源、CDN 偏好、签名清单缓存、安装包缓存和任务日志。如果 OpenClash 仍在使用管理器设置的加速地址，会恢复此前的地址。已另外安装的插件继续由 APK 或原厂应用中心管理。需要保留自定义源时，先在「管理软件源」复制地址。 |
+| AdBlock Fast 原厂入口 | 这是单独构建的适配包，卸载会移除原厂页面和卡片的临时数据。此入口不直接删除过滤规则或停用其他包的服务；底层 AdBlock Fast 包是否一并移除，以 APK 的依赖预览为准。 |
+
+新增应用时，把插件自己的卸载动作随 APK 一起打包，然后提交卸载预览文字与实测结果。[插件开发教程](plugin-development.md) · [提交候选应用](../CONTRIBUTING.md)
+
+AdBlock Fast 原厂入口按独立 APK 分发，依赖 `luci-app-adblock-fast`。其安装包可从[原厂入口发布页](https://github.com/jasonBrom/C2000MAX-Software-repository/releases/tag/adblock-fast-card-1.0.1-r1)取得。
 
 ## 下载线路与 OpenClash 内核
 

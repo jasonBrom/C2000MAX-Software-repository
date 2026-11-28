@@ -2,8 +2,8 @@
   "schema": 1,
   "firmware": "nradio-3.0.1",
   "architecture": "aarch64_cortex-a53",
-  "revision": 10,
-  "manager": "1.9.3-r1",
+  "revision": 11,
+  "manager": "1.9.4-r1",
   "apps": [
     {
       "pkg": "luci-app-nradio-dual-pdu",
@@ -27,7 +27,7 @@
       "logo": "/luci-static/nrpackages/openclash.png",
       "version": "0.48.002",
       "description": "管理代理订阅、运行模式与分流规则。",
-      "removeNotice": "OpenClash 的卸载脚本会删除 /etc/openclash 和 /etc/config/openclash，包括订阅、配置文件和核心。需要保留时，请先在 OpenClash 中备份。",
+      "removeNotice": "卸载会删除 OpenClash 的订阅、配置和 Mihomo 内核（含小闪存模式）。请先导出需要的订阅和配置。管理器 1.9.3 起会清理本次卸载新增的临时副本与 OpenClash 安装包缓存。",
       "publisher": "vernesong",
       "url": "https://github.com/vernesong/OpenClash/releases/download/v0.48.002/luci-app-openclash-0.48.002.apk",
       "assetApi": "https://api.github.com/repos/vernesong/OpenClash/releases/assets/632552316",

@@ -1,0 +1,9 @@
+{
+  "package": "luci-app-nradio-adblock-fast",
+  "title": "AdBlock Fast 原厂入口",
+  "signingKey": "inst-apk-manager-public.pem",
+  "sha256": "ab5861d00fe05c1b4eb577414adb8ce35140591df54785336db623b5865760e1",
+  "changes": [
+    "卸载原厂入口时清理卡片临时文件，由 APK 按实际依赖决定底层服务是否保留。"
+  ]
+}

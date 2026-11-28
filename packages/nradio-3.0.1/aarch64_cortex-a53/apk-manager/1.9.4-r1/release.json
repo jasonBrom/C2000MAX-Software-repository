@@ -1,0 +1,10 @@
+{
+  "package": "luci-app-nradio-apk-manager",
+  "title": "软件包管理",
+  "signingKey": "inst-apk-manager-public.pem",
+  "sha256": "1d90c387e5fd63fe650e16767e768e6b85a28d5267ed664e579d3029380fd49a",
+  "changes": [
+    "卸载管理器时恢复 OpenClash 的 CDN 设置，并清理私有软件源选择、目录快照、安装包缓存和任务文件。",
+    "已卸载或升级的软件包按完整包名与版本清理旧缓存；确认执行前重新核对卸载说明。"
+  ]
+}

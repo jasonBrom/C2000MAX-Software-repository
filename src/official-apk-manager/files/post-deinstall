@@ -1,15 +1,31 @@
 #!/bin/sh
-rm -f /tmp/luci-indexcache /tmp/luci-modulecache/6C7563692E636F6E74726F6C6C65722E6E726164696F5F6164762E6E727061636B61676573 /tmp/luci-modulecache/6C7563692E6D6F64656C2E6E726164696F5F61706B5F73746F7265
+set -eu
+umask 077
 state=/tmp/nradio-apk-manager
-rm -f "$state/installed-apps.json" /tmp/luci-modulecache/6C7563692E6D6F64656C2E6E726164696F5F61706B5F696E646578 /tmp/luci-modulecache/6C7563692E6D6F64656C2E6E726164696F5F73746F72655F6C697374
-if [ -d "$state" ]; then
+config=/etc/nradio-apk-manager
+rm -f /tmp/luci-indexcache /tmp/appcenter/luci/nradioadv.system.nrpackages
+for module in luci.controller.nradio_adv.nrpackages luci.model.nradio_apk_store luci.model.nradio_apk_index luci.model.nradio_store_list luci.model.nradio_store_cdn; do
+    hex=$(printf '%s' "$module" | hexdump -ve '1/1 "%02X"')
+    rm -f "/tmp/luci-modulecache/$hex"
+done
+cleanup() {
+    # A native uninstall can overlap a store worker. Leave a later reinstall intact.
+    [ ! -e /usr/libexec/nradio-apk/transaction ] || return 0
+    rm -rf "$state" /usr/share/nradio-apk/store-cache
+    if [ -d "$config" ] && [ ! -L "$config" ]; then
+        rm -rf "$config/store-v1"
+        rm -f "$config"/profile "$config"/profile.new "$config"/provider "$config"/provider.new \
+            "$config"/custom.list "$config"/custom.new "$config"/kmods-official.list "$config"/kmods-official.list.new \
+            "$config"/kmods-39.list "$config"/kmods-39.list.new
+        rmdir "$config" 2>/dev/null || :
+    fi
+    rmdir /usr/share/nradio-apk 2>/dev/null || :
+}
+if [ -d "$state" ] && [ ! -L "$state" ]; then
     exec 9>"$state/lock"
-    flock -n 9 || exit 0
-    rm -f "$state"/id "$state"/log "$state"/plan "$state"/code "$state"/lock "$state"/operation "$state"/proposal "$state"/proposal.new
-    rmdir "$state" 2>/dev/null || :
+    if ! flock -n 9; then
+        (flock 9 && cleanup) </dev/null >/dev/null 2>&1 &
+        exit 0
+    fi
 fi
-cache=/usr/share/nradio-apk/store-cache
-if [ -d "$cache" ]; then
-    rm -f "$cache"/*.apk "$cache"/*.apk.part
-    rmdir "$cache" 2>/dev/null || :
-fi
+cleanup

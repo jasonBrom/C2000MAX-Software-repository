@@ -1,3 +1,4 @@
+ab5861d00fe05c1b4eb577414adb8ce35140591df54785336db623b5865760e1  packages/nradio-3.0.1/aarch64_cortex-a53/adblock-fast-card/1.0.1-r1/luci-app-nradio-adblock-fast-1.0.1-r1.apk
 28b4b6a934f31fad05c09640923074f2cfd7392a1e5d40cd5e0b55bd1fc6478d  packages/nradio-3.0.1/aarch64_cortex-a53/apk-manager/1.4.0-r1/luci-app-nradio-apk-manager-1.4.0-r1.apk
 abedb9994551aedb6ad42856ef44a06602d0640a9a0498d69d1e0a28570a8ef1  packages/nradio-3.0.1/aarch64_cortex-a53/apk-manager/1.5.0-r1/luci-app-nradio-apk-manager-1.5.0-r1.apk
 ceec2c6de3b4e70d507f374b394fe3b101b1084dacc159df880cac0b3dfccbaa  packages/nradio-3.0.1/aarch64_cortex-a53/apk-manager/1.5.1-r1/luci-app-nradio-apk-manager-1.5.1-r1.apk
@@ -9,6 +10,7 @@ ecbb62e06bfa61a60ae0729cb89524f2cc487872b168c9799a66fc6cf6b66bc5  packages/nradi
 349dbafeb6b22e2a507f7e12c50513505f7fae0d4e40a2f8373b0d5450a45754  packages/nradio-3.0.1/aarch64_cortex-a53/apk-manager/1.9.1-r1/luci-app-nradio-apk-manager-1.9.1-r1.apk
 74d786038d07457f0587a253b32108bcf14093a2d47dbfcd5d56cb942bdb2f16  packages/nradio-3.0.1/aarch64_cortex-a53/apk-manager/1.9.2-r1/luci-app-nradio-apk-manager-1.9.2-r1.apk
 80f535026bc4c8bd48563da3c57026affa9e3545ac1558e6d26b3885bcfc8884  packages/nradio-3.0.1/aarch64_cortex-a53/apk-manager/1.9.3-r1/luci-app-nradio-apk-manager-1.9.3-r1.apk
+1d90c387e5fd63fe650e16767e768e6b85a28d5267ed664e579d3029380fd49a  packages/nradio-3.0.1/aarch64_cortex-a53/apk-manager/1.9.4-r1/luci-app-nradio-apk-manager-1.9.4-r1.apk
 5ee63baa2954ddacce9217d6c15aa24cca9199690545ae4c6ee3fb852beade16  packages/nradio-3.0.1/aarch64_cortex-a53/dual-pdu/1.6.4-r4/luci-app-nradio-dual-pdu-1.6.4-r4.apk
 c29822cb9bb3d92272425cea3610cfcec28ac41e8c9653ab25b149632196e0d6  packages/nradio-3.0.1/aarch64_cortex-a53/dual-pdu/1.7.0-r1/luci-app-nradio-dual-pdu-1.7.0-r1.apk
 44ee15ae1669dd07d36b4294565cfa3cccbe3bfd8b68d7b211a8f05e4665d17b  packages/nradio-3.0.1/aarch64_cortex-a53/dual-pdu/1.7.1-r1/luci-app-nradio-dual-pdu-1.7.1-r1.apk

@@ -3,16 +3,29 @@
   "channel": "stable",
   "apps": [
     {
+      "id": "adblock-fast-card",
+      "title": "AdBlock Fast 原厂入口",
+      "package": "luci-app-nradio-adblock-fast",
+      "version": "1.0.1-r1",
+      "firmware": "nradio-3.0.1",
+      "architecture": "aarch64_cortex-a53",
+      "tag": "adblock-fast-card-1.0.1-r1",
+      "path": "packages/nradio-3.0.1/aarch64_cortex-a53/adblock-fast-card/1.0.1-r1/luci-app-nradio-adblock-fast-1.0.1-r1.apk",
+      "url": "https://github.com/jasonBrom/C2000MAX-Software-repository/releases/download/adblock-fast-card-1.0.1-r1/luci-app-nradio-adblock-fast-1.0.1-r1.apk",
+      "sha256": "ab5861d00fe05c1b4eb577414adb8ce35140591df54785336db623b5865760e1",
+      "signingKey": "keys/inst-apk-manager-public.pem"
+    },
+    {
       "id": "apk-manager",
       "title": "软件包管理",
       "package": "luci-app-nradio-apk-manager",
-      "version": "1.9.3-r1",
+      "version": "1.9.4-r1",
       "firmware": "nradio-3.0.1",
       "architecture": "aarch64_cortex-a53",
-      "tag": "apk-manager-1.9.3-r1",
-      "path": "packages/nradio-3.0.1/aarch64_cortex-a53/apk-manager/1.9.3-r1/luci-app-nradio-apk-manager-1.9.3-r1.apk",
-      "url": "https://github.com/jasonBrom/C2000MAX-Software-repository/releases/download/apk-manager-1.9.3-r1/luci-app-nradio-apk-manager-1.9.3-r1.apk",
-      "sha256": "80f535026bc4c8bd48563da3c57026affa9e3545ac1558e6d26b3885bcfc8884",
+      "tag": "apk-manager-1.9.4-r1",
+      "path": "packages/nradio-3.0.1/aarch64_cortex-a53/apk-manager/1.9.4-r1/luci-app-nradio-apk-manager-1.9.4-r1.apk",
+      "url": "https://github.com/jasonBrom/C2000MAX-Software-repository/releases/download/apk-manager-1.9.4-r1/luci-app-nradio-apk-manager-1.9.4-r1.apk",
+      "sha256": "1d90c387e5fd63fe650e16767e768e6b85a28d5267ed664e579d3029380fd49a",
       "signingKey": "keys/inst-apk-manager-public.pem"
     },
     {

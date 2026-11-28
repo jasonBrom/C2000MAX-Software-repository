@@ -7,8 +7,9 @@
 双 PDU 分流使用 MT7987 OpenWrt SDK、对应目标库、APK v3 工具及 SDK 中的 `package/custom/dual-pdp-smart/data` 地址库。构建示例：
 
 ```sh
-fakeroot python3 src/official-dual-pdu/build.py "$SDK" "$OUT/luci-app-nradio-dual-pdu-1.7.0-r1.apk" --sign-key "$DUAL_SIGN_KEY"
+fakeroot python3 src/official-dual-pdu/build.py "$SDK" "$OUT/luci-app-nradio-dual-pdu-1.7.1-r1.apk" --sign-key "$DUAL_SIGN_KEY"
 fakeroot python3 tools/build-manager.py "$SDK" "$OUT" --sign-key "$MANAGER_SIGN_KEY"
+fakeroot python3 src/official-apk-manager/build.py "$SDK" "$OUT" --adblock --sign-key "$MANAGER_SIGN_KEY"
 ```
 
 管理器使用已发布的双 PDU APK 和本仓库固定的依赖。打包机需能取得 OpenClash 的原作者发布包，或使用 `--openclash /path/to/luci-app-openclash-0.48.002.apk`。构建器核对其 SHA-256 及签名索引记录，运行时继续由原作者地址分发。[OpenClash 上游](https://github.com/vernesong/OpenClash/releases/tag/v0.48.002)。

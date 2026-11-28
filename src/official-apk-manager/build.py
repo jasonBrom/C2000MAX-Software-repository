@@ -10,13 +10,13 @@ import subprocess
 import tempfile
 
 NAME = "luci-app-nradio-apk-manager"
-VERSION = "1.9.3-r1"
+VERSION = "1.9.4-r1"
 FILES = Path(__file__).resolve().parent / "files"
 
 
 def build(sdk, output, key, adblock=False, kernel_feed=None, luci_feed=None, releases=None):
     name = "luci-app-nradio-adblock-fast" if adblock else NAME
-    version = "1.0.0-r1" if adblock else VERSION
+    version = "1.0.1-r1" if adblock else VERSION
     libdir = "nradio-adblock" if adblock else "nradio-apk"
     state = "nradio-adblock-card" if adblock else "nradio-apk-manager"
     module = "nradblock" if adblock else "nrpackages"
@@ -167,6 +167,8 @@ def build(sdk, output, key, adblock=False, kernel_feed=None, luci_feed=None, rel
                 body = "#!/bin/sh\nrm -f /tmp/luci-indexcache /tmp/luci-modulecache/" + cache + "\n"
                 if script == "post-install":
                     body += "/usr/libexec/nradio-adblock/catalog </dev/null >/dev/null 2>&1 &\n"
+                else:
+                    body += "rm -rf /tmp/nradio-adblock-card\nrm -f /tmp/appcenter/luci/nradioadv.system.nradblock\n"
                 path.write_text(body + "exit 0\n")
             args += ["--script", f"{hook}:{path}"]
         if not adblock:
