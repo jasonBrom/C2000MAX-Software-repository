@@ -21,12 +21,6 @@ function index()
     end
 end
 
-function apps()
-    http.header("Cache-Control","no-store")
-    http.prepare_content("application/json")
-    http.write_json(require("luci.model.nradio_apk_store").apps())
-end
-
 local function reply(data)
     http.header("Cache-Control", "no-store")
     http.prepare_content("application/json")
@@ -49,12 +43,20 @@ local function pkgname(s)
     return type(s) == "string" and #s <= 128 and s:match("^[%w][%w%+%._%-]*$")
 end
 
-function cdn()
+local function download_settings()
     local model=require "luci.model.nradio_store_cdn"
-    local uci=require("luci.model.uci").cursor()
-    reply({selected=model.selected().id, providers=model.providers, coreEnabled=uci:get("openclash","config","github_address_mod")==model.clash_prefix,
-        coreInstalled=fs.access("/usr/share/openclash/openclash_core.sh") or false})
+    local installed=fs.access("/usr/share/openclash/openclash_core.sh") or false
+    local enabled=installed and require("luci.model.uci").cursor():get("openclash","config","github_address_mod")==model.clash_prefix
+    return {selected=model.selected().id,providers=model.providers,coreInstalled=installed,coreEnabled=enabled}
 end
+
+function apps()
+    local data=require("luci.model.nradio_apk_store").apps()
+    if http.formvalue("downloads")=="1" then data.downloads=download_settings() end
+    reply(data)
+end
+
+function cdn() reply(download_settings()) end
 
 function cdn_probe()
     local model=require "luci.model.nradio_store_cdn"

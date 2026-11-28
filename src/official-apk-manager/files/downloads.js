@@ -45,7 +45,15 @@
       const params=new URLSearchParams(values), opts={cache:'no-store'};
       if(post) {params.set('token',root.dataset.token);opts.method='POST';opts.body=params;}
       else url.search=params;
-      const resp=await fetch(url,opts);
+      let resp=await fetch(url,opts);
+      // LuCI may be rebuilding its controller cache while a package is removed.
+      if(!post) {
+        for(const delay of [500,1500]) {
+          if(![500,502,503,504].includes(resp.status)) break;
+          await new Promise(resolve=>setTimeout(resolve,delay));
+          resp=await fetch(url,opts);
+        }
+      }
       if(!resp.ok) throw Error('HTTP '+resp.status);
       const result=await resp.json();
       if(result.error) throw Error(result.error);
@@ -84,7 +92,8 @@
       const p=data.providers.find(p=>p.id===data.selected);
       if(p) btn.replaceChildren(...providerLine(p));
     }
-    async function refresh() {data=await request('cdn');sync();chip();}
+    function settings(value) {data=value;sync();chip();}
+    async function refresh() {settings(await request('cdn'));}
     async function save(setting,value) {
       if(setting==='clash') pendingCore=value==='on';
       saving=true;sync();
@@ -123,7 +132,7 @@
       run.onclick=()=>{if(!run.disabled) start();};
       group.append(run,toggle);host.append(group,error);sync();
     }
-    return {request,refresh,store,core,progress,busy(value){locked=value;sync();}};
+    return {request,refresh,settings,store,core,progress,busy(value){locked=value;sync();}};
   }
   window.NrDownloads=controls;
   const root=document.getElementById('nr-clash-tools');

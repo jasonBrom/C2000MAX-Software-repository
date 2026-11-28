@@ -1,0 +1,10 @@
+{
+  "package": "luci-app-nradio-apk-manager",
+  "title": "软件包管理",
+  "signingKey": "inst-apk-manager-public.pem",
+  "sha256": "82824751711d5f8a576e1762a3be0c6e83562f4c19d5892fc9fa485a28545a41",
+  "changes": [
+    "卸载期间遇到临时 HTTP 500、502、503 或 504 时，自动重试只读状态请求；在状态恢复后清理过期提示。",
+    "商店列表和下载设置通过同一次页面读取返回。持续读取失败时显示对应栏目，并可重新读取。"
+  ]
+}

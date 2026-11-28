@@ -18,7 +18,21 @@
     return n;
   };
   const size = bytes => bytes >= 1073741824 ? (bytes / 1073741824).toFixed(1)+' GiB' : bytes >= 1048576 ? (bytes / 1048576).toFixed(1)+' MiB' : Math.ceil(bytes / 1024)+' KiB';
-  const downloads=window.NrDownloads(root), api=downloads.request;
+  const downloads=window.NrDownloads(root);
+  const readNames={job:'任务状态',apps:'商店应用列表',list:'软件包列表',sources:'软件源信息'};
+  async function api(method,values,post) {
+    const notice=el('notice');
+    try {
+      const data=await downloads.request(method,values,post);
+      if(!post && notice.dataset.failedRead===method) {
+        notice.replaceChildren();delete notice.dataset.failedRead;
+      }
+      return data;
+    } catch(e) {
+      if(!post && readNames[method]) e.failedRead=method;
+      throw e;
+    }
+  }
   function buttons() {
     downloads.busy(pending || active);
     const locked = pending || active || !settings?.mode;
@@ -26,7 +40,17 @@
     el('manage').disabled = pending || active || !settings;
     root.querySelectorAll('.pk-buttons button').forEach(b => { b.disabled = locked; });
   }
-  function error(e) { el('notice').textContent = String(e.message || e); }
+  function error(e) {
+    const notice=el('notice');
+    delete notice.dataset.failedRead;
+    notice.textContent=String(e.message || e);
+    if(e.failedRead) {
+      notice.dataset.failedRead=e.failedRead;
+      notice.textContent='读取'+readNames[e.failedRead]+'失败（'+notice.textContent+'）。 ';
+      const retry=node('button','重新读取','pk-link');retry.type='button';
+      retry.onclick=()=>location.reload();notice.append(retry);
+    }
+  }
   function showPackageFailure(title, pkg, output, trigger) {
     const log = String(output || '').trim();
     const reasons = [];
@@ -142,8 +166,11 @@
       el('query').setAttribute('aria-label',el('query').placeholder);
       el('prev').parentElement.hidden=scope==='store';
       if(scope==='store'){
-        const [data]=await Promise.all([api('apps'),downloads.refresh()]);
-        if(seq===serial)renderStore(Array.isArray(data.catalog)?data.catalog:[],data.revision,data.manager);
+        const data=await api('apps',{downloads:1});
+        if(seq===serial) {
+          downloads.settings(data.downloads);
+          renderStore(Array.isArray(data.catalog)?data.catalog:[],data.revision,data.manager);
+        }
         return;
       }
       if (!settings?.mode) {
