@@ -20,6 +20,8 @@ function M.valid(data)
         if type(a) ~= "table" or type(a.pkg) ~= "string" or not a.pkg:match("^luci%-app%-[a-z0-9][a-z0-9+%.%-]*$") or
             seen[a.pkg] or a.pkg == "luci-app-nradio-apk-manager" or type(a.version) ~= "string" or
             type(a.title) ~= "string" or type(a.publisher) ~= "string" or type(a.description) ~= "string" or
+            (a.author ~= nil and (type(a.author) ~= "string" or a.author == "")) or
+            (a.homepage ~= nil and (type(a.homepage) ~= "string" or not a.homepage:match("^https://[^%c%s]+$"))) or
             not a.version:match("^%d[%w%.+_~%-]*$") or type(a.identity) ~= "string" or #a.identity ~= 30 or
             not a.identity:match("^Q1[%w+/]+=$") or type(a.sha256) ~= "string" or #a.sha256 ~= 64 or
             not a.sha256:match("^[0-9a-f]+$") or type(a.url) ~= "string" or not a.url:match("^https://[^%c%s]+$") or
@@ -40,15 +42,27 @@ function M.load()
         local dir = M.cache .. "/" .. revision
         local data = read(dir .. "/apps.json")
         if M.valid(data) and tostring(data.revision) == revision and fs.access(dir .. "/packages.adb") then
-            local bundled = {}
-            for _,a in ipairs(builtin) do
-                if a.bundled then bundled[a.pkg] = a.sha256 end
+            local embedded = M.by_package(builtin)
+            for _,a in ipairs(data.apps) do
+                local original = embedded[a.pkg]
+                local same = original and original.sha256 == a.sha256
+                a.bundled = (same and original.bundled) or false
+                -- The first published snapshot predates author and homepage fields.
+                if data.revision == 1 and same then
+                    a.author = a.author or original.author
+                    a.homepage = a.homepage or original.homepage
+                end
             end
-            for _,a in ipairs(data.apps) do a.bundled = bundled[a.pkg] == a.sha256 end
             return data.apps, dir, data.revision
         end
     end
     return builtin, M.builtin, 0
+end
+
+function M.by_package(apps)
+    local by_name = {}
+    for _,app in ipairs(apps) do by_name[app.pkg] = app end
+    return by_name
 end
 
 return M

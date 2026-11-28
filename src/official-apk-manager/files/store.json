@@ -11,7 +11,9 @@
     "url": "https://github.com/jasonBrom/C2000MAX-Software-repository/releases/download/dual-pdu-1.6.4-r4/luci-app-nradio-dual-pdu-1.6.4-r4.apk",
     "sha256": "5ee63baa2954ddacce9217d6c15aa24cca9199690545ae4c6ee3fb852beade16",
     "identity": "Q17oHP//5y3UIjIRufQgRoVqFA5Yk=",
-    "route": "nradioadv/network/nrdual"
+    "route": "nradioadv/network/nrdual",
+    "author": "inst.",
+    "homepage": "https://github.com/jasonBrom/C2000MAX-Software-repository/tree/main/src/official-dual-pdu"
   },
   {
     "pkg": "luci-app-openclash",
@@ -25,6 +27,8 @@
     "assetApi": "https://api.github.com/repos/vernesong/OpenClash/releases/assets/632552316",
     "sha256": "f7ebbd43f9be15c5e6df26e5d0c03d50d0bb8f7fa4cc0d2c2bf048b08c0b155b",
     "identity": "Q17of+bUPlUpKgTrJWS7E4PueADqM=",
-    "route": "admin/services/openclash"
+    "route": "admin/services/openclash",
+    "author": "vernesong",
+    "homepage": "https://github.com/vernesong/OpenClash"
   }
 ]

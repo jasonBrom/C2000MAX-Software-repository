@@ -1,0 +1,11 @@
+{
+  "package": "luci-app-nradio-apk-manager",
+  "title": "软件包管理",
+  "signingKey": "inst-apk-manager-public.pem",
+  "sha256": "ceec2c6de3b4e70d507f374b394fe3b101b1084dacc159df880cac0b3dfccbaa",
+  "changes": [
+    "软件商店展示插件作者、项目主页和版本，可按作者或发布者搜索。",
+    "原厂应用中心补充的插件卡片显示署名；已安装和可用软件包中的 LuCI 插件可查看已知维护者和主页。",
+    "兼容已有商店清单和离线使用，作者和发布者可独立维护。"
+  ]
+}

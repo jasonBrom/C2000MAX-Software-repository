@@ -1,6 +1,6 @@
 #!/bin/sh
 rm -f /tmp/luci-indexcache /tmp/luci-modulecache/6C7563692E636F6E74726F6C6C65722E6E726164696F5F6164762E6E727061636B61676573 /tmp/luci-modulecache/6C7563692E6D6F64656C2E6E726164696F5F61706B5F73746F7265
-rm -f /tmp/luci-modulecache/6C7563692E6D6F64656C2E6E726164696F5F61706B5F696E646578
+rm -f /tmp/luci-modulecache/6C7563692E6D6F64656C2E6E726164696F5F61706B5F696E646578 /tmp/luci-modulecache/6C7563692E6D6F64656C2E6E726164696F5F73746F72655F6C697374
 /usr/libexec/nradio-apk/sync-apps || logger -t nrpackages 'Initial application indexing failed'
 /usr/libexec/nradio-apk/catalog </dev/null >/dev/null 2>&1 &
 exit 0

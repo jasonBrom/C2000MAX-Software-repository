@@ -12,7 +12,11 @@
         img.className='app_icon_img';img.alt='';img.src='/luci-static/nradio/images/icon/app_default.png';icon.append(img);
         const info=div('app_info'), title=div('app_title');
         title.append(div('app_name',app.title||app.name),div('app_version',app.version));
-        info.append(title,div('app_des',app.description||app.name));
+        const description=div('app_des');
+        const credit=app.author?'作者 '+app.author:app.publisher?'发布者 '+app.publisher:app.maintainer?'维护者 '+app.maintainer:'';
+        if(credit) description.append(div('nr-app-credit',credit));
+        description.append(document.createTextNode(app.description||app.name));
+        info.append(title,description);
         const actions=div('app_action'), menu=document.createElement('ul');menu.className='action_list';
         function link(label,href) {
           const li=document.createElement('li'), a=document.createElement('a');

@@ -21,6 +21,7 @@ python3 tools/store_catalog.py --apk "$APK" --base origin/main
 | --- | --- |
 | `pkg`、`version` | APK 内声明的 LuCI 应用包名与完整版本 |
 | `title`、`description`、`publisher` | 页面名称、用途与发布者 |
+| `author`、`homepage` | 可选，插件原作者或开发团队的署名，以及项目的 HTTPS 主页。转发上游插件时分别填写作者和发布者。未知的字段可以省略。 |
 | `url`、`sha256` | 固定版本的 APK 下载地址、原文件的 64 位十六进制 SHA-256 |
 | `route` | LuCI 相对入口，例如 `admin/services/openclash` |
 | `status` | 上架用 `active`，暂停安装和更新用 `maintenance` |

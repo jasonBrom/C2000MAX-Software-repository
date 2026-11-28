@@ -1,7 +1,7 @@
 #!/bin/sh
 rm -f /tmp/luci-indexcache /tmp/luci-modulecache/6C7563692E636F6E74726F6C6C65722E6E726164696F5F6164762E6E727061636B61676573 /tmp/luci-modulecache/6C7563692E6D6F64656C2E6E726164696F5F61706B5F73746F7265
 state=/tmp/nradio-apk-manager
-rm -f "$state/installed-apps.json" /tmp/luci-modulecache/6C7563692E6D6F64656C2E6E726164696F5F61706B5F696E646578
+rm -f "$state/installed-apps.json" /tmp/luci-modulecache/6C7563692E6D6F64656C2E6E726164696F5F61706B5F696E646578 /tmp/luci-modulecache/6C7563692E6D6F64656C2E6E726164696F5F73746F72655F6C697374
 if [ -d "$state" ]; then
     exec 9>"$state/lock"
     flock -n 9 || exit 0

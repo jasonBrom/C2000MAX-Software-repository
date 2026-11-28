@@ -8,7 +8,7 @@ local index = state.."/installed-apps.json"
 
 local function stamp()
     local s = assert(fs.stat(db))
-    return table.concat({s.ino, s.size, s.mtime, s.ctime}, "/")
+    return table.concat({"2", s.ino, s.size, s.mtime, s.ctime}, "/")
 end
 
 local function scan()
@@ -33,6 +33,7 @@ local function scan()
         elseif pkg then
             if tag == "V:" then pkg.version = line:sub(3)
             elseif tag == "T:" then pkg.description = line:sub(3)
+            elseif tag == "m:" then pkg.maintainer = line:sub(3)
             elseif tag == "F:" then dir = line:sub(3)
             elseif tag == "R:" then
                 local name = line:sub(3)

@@ -2,7 +2,7 @@
   "schema": 1,
   "firmware": "nradio-3.0.1",
   "architecture": "aarch64_cortex-a53",
-  "revision": 1,
+  "revision": 2,
   "apps": [
     {
       "pkg": "luci-app-nradio-dual-pdu",
@@ -15,7 +15,9 @@
       "url": "https://github.com/jasonBrom/C2000MAX-Software-repository/releases/download/dual-pdu-1.6.4-r4/luci-app-nradio-dual-pdu-1.6.4-r4.apk",
       "sha256": "5ee63baa2954ddacce9217d6c15aa24cca9199690545ae4c6ee3fb852beade16",
       "route": "nradioadv/network/nrdual",
-      "status": "active"
+      "status": "active",
+      "author": "inst.",
+      "homepage": "https://github.com/jasonBrom/C2000MAX-Software-repository/tree/main/src/official-dual-pdu"
     },
     {
       "pkg": "luci-app-openclash",
@@ -29,7 +31,9 @@
       "assetApi": "https://api.github.com/repos/vernesong/OpenClash/releases/assets/632552316",
       "sha256": "f7ebbd43f9be15c5e6df26e5d0c03d50d0bb8f7fa4cc0d2c2bf048b08c0b155b",
       "route": "admin/services/openclash",
-      "status": "active"
+      "status": "active",
+      "author": "vernesong",
+      "homepage": "https://github.com/vernesong/OpenClash"
     }
   ]
 }

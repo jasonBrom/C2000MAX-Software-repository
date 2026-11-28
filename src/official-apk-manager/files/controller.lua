@@ -93,10 +93,13 @@ function list()
     local items, part = {}, {}
     for i=(page-1)*page_size+1, math.min(page*page_size,#names) do part[#part+1]=names[i] end
     if #part > 0 then
-        local installed, e1 = query("installed", "name,version,description,installed-size", part)
-        local available, e2 = query("repositories", "name,version,description,installed-size,depends", part)
+        local fields = "name,version,description,installed-size,maintainer,url"
+        local installed, e1 = query("installed", fields, part)
+        local available, e2 = query("repositories", fields..",depends", part)
         if not installed or not available then return reply({error=e1 or e2}) end
         local im, am, managed = {}, {}, appcenter_packages()
+        local store = require "luci.model.nradio_store_list"
+        local entries = store.by_package(store.load())
         for _,v in ipairs(installed) do im[v.name]=v end
         local kernelRows = query("installed","version",{"kernel"})
         local kernelVersion = kernelRows and kernelRows[1] and kernelRows[1].version
@@ -117,7 +120,10 @@ function list()
             if a and n:match("^kmod%-") then
                 for _, dep in ipairs(a.depends or {}) do kernel=dep:match("^kernel=(.+)$"); if kernel then break end end
             end
+            local app = entries[n]
             if v then items[#items+1]={name=n, current=i and i.version, candidate=a and a.version,
+                author=app and app.author, publisher=app and app.publisher, maintainer=v.maintainer,
+                homepage=(app and app.homepage) or v.url,
                 kernel=kernel, description=v.description, size=v["installed-size"], managed=managed[n] or n=="luci-app-nradio-apk-manager"} end
         end
     end

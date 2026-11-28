@@ -24,9 +24,14 @@ function M.apps()
     end)
     if native["luci-app-nradio-adblock-fast"] then native["luci-app-adblock-fast"]=true end
     local routes = json.parse(fs.readfile("/tmp/luci-indexpath") or "{}") or {}
+    local store = require "luci.model.nradio_store_list"
+    local catalog, _, revision = store.load()
+    local entries = store.by_package(catalog)
     for _,pkg in ipairs(require("luci.model.nradio_apk_index").read()) do
         installed[pkg.name]=pkg.version
         if not native[pkg.name] then
+            local entry = entries[pkg.name]
+            if entry then pkg.author, pkg.publisher = entry.author, entry.publisher end
             for _,file in ipairs(pkg.files) do
                 local entry=routes[file]
                 if type(entry)=="table" and type(entry[1])=="string" and entry[1]:match("^[%w_+./-]+$") then
@@ -57,7 +62,6 @@ function M.apps()
             items[#items+1]=pkg
         end
     end
-    local catalog, _, revision=require("luci.model.nradio_store_list").load()
     for _,app in ipairs(catalog) do
         app.current=installed[app.pkg]
         app.managed=native[app.pkg] or false

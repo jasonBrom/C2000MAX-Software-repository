@@ -32,7 +32,7 @@ def validate(data):
     seen = set()
     for app in data["apps"]:
         required = {"pkg", "title", "publisher", "description", "status", "version", "url", "sha256", "route"}
-        optional = {"logo", "assetApi", "removeNotice", "maintenanceReason"}
+        optional = {"author", "homepage", "logo", "assetApi", "removeNotice", "maintenanceReason"}
         require(required <= app.keys() <= required | optional, f"Unexpected or missing fields: {app.keys()}")
         for k, v in app.items():
             require(isinstance(v, str) and 0 < len(v) <= 1024 and all(ord(c) >= 32 for c in v), k)
@@ -47,11 +47,11 @@ def validate(data):
                 (app["status"] != "maintenance" or app.get("maintenanceReason")), f"{pkg}: maintenance state")
         if "logo" in app:
             require(re.fullmatch(r"/luci-static/nrpackages/[a-z0-9-]+\.png", app["logo"]), f"{pkg}: logo")
-        for field in ("url", "assetApi"):
+        for field in ("url", "assetApi", "homepage"):
             if field in app:
                 u = urllib.parse.urlsplit(app[field])
                 require(u.scheme == "https" and u.hostname and not u.username and not u.password
-                        and not u.fragment and not any(c.isspace() for c in app[field]), f"{pkg}: {field}")
+                        and not u.fragment and not any(c.isspace() or c in '<>\\' for c in app[field]), f"{pkg}: {field}")
 
 
 def apk_records(apk, index):
@@ -83,10 +83,14 @@ def public_list(data):
 
     lines = ["# 软件商店应用列表", "",
              f"C2000MAX 原厂 3.0.1 · 清单修订 {data['revision']} · {len(data['apps'])} 个应用", "",
-             "| 应用 | APK 包名 | 版本 | 发布者 | 状态 |", "| --- | --- | --- | --- | --- |"]
+             "| 应用 | APK 包名 | 版本 | 作者 | 发布者 | 状态 |", "| --- | --- | --- | --- | --- | --- |"]
     for app in data["apps"]:
         status = "已上架" if app["status"] == "active" else "维护中 · " + cell(app["maintenanceReason"])
-        lines.append(f"| {cell(app['title'])} | `{app['pkg']}` | {cell(app['version'])} | {cell(app['publisher'])} | {status} |")
+        title = cell(app["title"])
+        if app.get("homepage"):
+            target = app["homepage"].replace("|", "%7C")
+            title = f"[{title}](<{target}>)"
+        lines.append(f"| {title} | `{app['pkg']}` | {cell(app['version'])} | {cell(app.get('author', '—'))} | {cell(app['publisher'])} | {status} |")
     lines.extend(["", "在管理器的「软件商店」点击「刷新应用列表」即可同步。维护者在清单中添加、更新或下架应用后，重新签署清单并提交。",
                   "", "[编辑应用清单](apps.json) · [上架与维护说明](../docs/store.md)", ""])
     return "\n".join(lines)

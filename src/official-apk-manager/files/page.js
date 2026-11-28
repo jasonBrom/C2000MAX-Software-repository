@@ -77,15 +77,34 @@
     };
     parent.append(b);
   }
+  function appendCredits(parent, app) {
+    const parts=[];
+    if(app.author) parts.push('作者 '+app.author);
+    if(app.publisher && app.publisher!==app.author) parts.push('发布者 '+app.publisher);
+    if(app.maintainer && ![app.author,app.publisher].includes(app.maintainer)) parts.push('维护者 '+app.maintainer);
+    const line=node('div',parts.join(' · '),'pk-meta');
+    if(app.homepage) {
+      let url;
+      try { url=new URL(app.homepage); } catch {}
+      if(url && ['https:','http:'].includes(url.protocol) && !url.username && !url.password) {
+        const link=node('a','项目主页');
+        link.href=url.href;link.target='_blank';link.rel='noopener noreferrer';
+        if(parts.length) line.append(' · ');
+        line.append(link);
+      }
+    }
+    if(line.textContent) parent.append(line);
+  }
   function renderStore(apps, revision) {
     const frag=document.createDocumentFragment();
     const query=el('query').value.trim().toLowerCase();
-    const matches=apps.filter(a=>[a.title,a.pkg,a.publisher].some(value=>value.toLowerCase().includes(query)));
+    const matches=apps.filter(a=>[a.title,a.pkg,a.author,a.publisher].some(value=>value && value.toLowerCase().includes(query)));
     for(const app of matches) {
       const card=node('article',null,'pk-row pk-app'), main=node('div',null,'pk-main');
       const icon=node('img');icon.src=app.logo || '/luci-static/nradio/images/icon/nrpackages.png';icon.alt='';icon.width=48;icon.height=48;card.append(icon);
       main.append(node('h2',app.title),node('p',app.description,'pk-desc'),
-        node('div',app.publisher+' · '+app.version+(app.bundled?' · 可离线安装':'')+(app.current?' · 已安装 '+app.current:''),'pk-meta'));
+        node('div','版本 '+app.version+(app.bundled?' · 可离线安装':'')+(app.current?' · 已安装 '+app.current:''),'pk-meta'));
+      appendCredits(main,app);
       const available=app.status!=='maintenance';
       if(!available) main.append(node('p','维护中 · '+app.maintenanceReason,'pk-meta'));
       const controls=node('div',null,'pk-buttons');
@@ -135,6 +154,7 @@
           meta.push('模块 ABI 与本机不匹配（需要 '+p.kernel+'）');
         else if (p.kernel && p.kernel===settings.kernelPackage) meta.push('匹配本机内核 ABI');
         main.append(node('div',meta.join(' · '),'pk-meta'),node('div',p.description || '','pk-desc'));
+        if(p.name.startsWith('luci-app-')) appendCredits(main,p);
         if (p.managed) controls.append(node('span','应用中心管理','pk-meta'));
         else {
           if (!p.current && p.candidate) action(controls,'add',p.name);
