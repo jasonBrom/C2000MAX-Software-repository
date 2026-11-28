@@ -27,7 +27,7 @@ case "$1" in
         cfg delete openclash.config.nr_previous_cdn || :
         [ ! -f "$work/openclash" ] || cfg commit openclash
         exit 0 ;;
-    update) [ "$current" = "$prefix" ] || fail '请先开启 EdgeOne 内核加速。' ;;
+    update) [ "$current" = "$prefix" ] || fail '请先开启 EdgeOne 下载加速。' ;;
     *) exit 2 ;;
 esac
 [ -x /usr/share/openclash/openclash_core.sh ] || fail '请先安装 OpenClash。'

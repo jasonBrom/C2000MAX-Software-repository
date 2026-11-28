@@ -31,7 +31,7 @@ function M.apps()
         installed[pkg.name]=pkg.version
         if not native[pkg.name] and not pkg.stock then
             local entry = entries[pkg.name]
-            if entry then pkg.author, pkg.publisher, pkg.inStore = entry.author, entry.publisher, true end
+            if entry then pkg.author, pkg.publisher, pkg.logo, pkg.inStore = entry.author, entry.publisher, entry.logo, true end
             for _,file in ipairs(pkg.files) do
                 local entry=routes[file]
                 if type(entry)=="table" and type(entry[1])=="string" and entry[1]:match("^[%w_+./-]+$") then

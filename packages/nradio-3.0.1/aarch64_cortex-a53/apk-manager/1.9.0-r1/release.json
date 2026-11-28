@@ -1,0 +1,11 @@
+{
+  "package": "luci-app-nradio-apk-manager",
+  "title": "软件包管理",
+  "signingKey": "inst-apk-manager-public.pem",
+  "sha256": "2ee08b89bf8a8bebd368bdd39cd2100e9d9c913e5058ef82210e542bb46b9934",
+  "changes": [
+    "商店新增 inst. 版权与 w8.hk 链接，更新商店和双 PDU 分流图标。",
+    "OpenClash 页面随文档滚动，修复指针停在启动日志时滚轮失效的问题；开关名称改为 EdgeOne 下载加速。",
+    "内置双 PDU 分流 1.7.0-r1 及其 ip-full 依赖。"
+  ]
+}

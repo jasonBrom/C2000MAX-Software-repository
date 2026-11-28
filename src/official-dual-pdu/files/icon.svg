@@ -1,12 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 96 96" role="img" aria-label="双 PDU 分流">
-  <defs>
-    <linearGradient id="background" x2=".85" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#254457"/><stop offset="1" stop-color="#111c33"/></linearGradient>
-    <linearGradient id="upper"><stop stop-color="#48cfbc"/><stop offset="1" stop-color="#94f1d9"/></linearGradient>
-    <linearGradient id="lower"><stop stop-color="#8385eb"/><stop offset="1" stop-color="#c2afff"/></linearGradient>
-  </defs>
-  <rect x="1.5" y="1.5" width="93" height="93" rx="22" fill="url(#background)" stroke="#456074" stroke-width="2"/>
-  <g fill="none" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
-    <path stroke="url(#upper)" d="M18 44h13c11 0 15-17 27-17h17m-8-8 8 8-8 8"/>
-    <path stroke="url(#lower)" d="M18 55h13c11 0 15 16 27 16h17m-8-8 8 8-8 8"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="192" height="192" role="img" aria-label="双 PDU 分流">
+  <rect x="1" y="1" width="62" height="62" rx="12" fill="#27354c" stroke="#5b6678"/>
+  <g fill="none" stroke-width="4" stroke-linejoin="round">
+    <path d="M15 32h10l12-14h11" stroke="#faf9f6"/>
+    <path d="M25 32l12 14h11" stroke="#a9c1ee"/>
   </g>
+  <rect x="10" y="27" width="10" height="10" rx="2" fill="#faf9f6"/>
+  <rect x="44" y="13" width="10" height="10" rx="2" fill="#faf9f6"/>
+  <rect x="44" y="41" width="10" height="10" rx="2" fill="#a9c1ee"/>
 </svg>

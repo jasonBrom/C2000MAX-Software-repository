@@ -13,6 +13,33 @@ function syncTheme(){
 syncTheme();
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',syncTheme);
 const el=id=>document.getElementById('nd-'+id);
+const tabs=Array.from(el('tabs').querySelectorAll('[role="tab"]'));
+function showTab(tab) {
+  for(const item of tabs) {
+    const active=item===tab;
+    item.setAttribute('aria-selected',String(active));
+    item.tabIndex=active?0:-1;
+    document.getElementById(item.getAttribute('aria-controls')).hidden=!active;
+  }
+}
+function restoreTab() {
+  showTab(tabs.find(tab=>'#'+tab.id.slice(7)===location.hash)||tabs[0]);
+}
+for(const tab of tabs) {
+  tab.addEventListener('click',()=>{
+    const hash='#'+tab.id.slice(7);
+    if(location.hash!==hash) history.pushState(null,'',hash);
+    showTab(tab);
+  });
+  tab.addEventListener('keydown',event=>{
+    const i=tabs.indexOf(tab);
+    const next={ArrowLeft:(i+tabs.length-1)%tabs.length,ArrowRight:(i+1)%tabs.length,Home:0,End:tabs.length-1}[event.key];
+    if(next===undefined)return;
+    event.preventDefault();tabs[next].focus();tabs[next].click();
+  });
+}
+restoreTab();
+window.addEventListener('hashchange',restoreTab);
 const types={expr:'组合表达式',domain:'域名及子域',cidr:'IP 地址 / 网段',group:'地区 / ASN',tcp:'TCP 目的端口',udp:'UDP 目的端口'};
 const macPattern=/^(?:[0-9a-f]{2}:){5}[0-9a-f]{2}$/i;
 let live, saved, ruleDraft=[], pins=new Map(), protection=new Set(), priority=false;
@@ -252,12 +279,16 @@ function cards(d){
 function initCards(){
   for(const i of [1,2]){
     const c=node('section',null,'dp-card'), h=node('div',null,'dp-cardhead');
-    function field(k,cls){const a=node('div','—',cls);a.dataset.k=k;return a;}
+    function field(k,cls,tag='div'){const a=node(tag,'—',cls);a.dataset.k=k;return a;}
     h.append(node('h3',i===1?'PDU 1 · 主连接':'PDU 2 · 第二路'),field('state','dp-badge'));
-    c.append(h,node('div','外网 IPv4','dp-muted'),field('public4','nd-address'),node('div','外网 IPv6','dp-muted'),field('public6','nd-address'),field('local','dp-muted'),field('traffic','dp-traffic'));
+    const addresses=node('dl',null,'nd-addresses');
+    for(const family of [4,6]) addresses.append(node('dt','外网 IPv'+family),field('public'+family,'nd-address','dd'));
+    c.append(h,addresses,field('traffic','dp-traffic'));
+    const negotiated=node('details',null,'nd-negotiated');
+    negotiated.append(node('summary','接口与协商参数'),field('local','dp-muted'));
     const grid=node('div',null,'dp-qos-grid');
     for(const [k,title] of [['down','下行 AMBR'],['up','上行 AMBR']]){const part=node('div');part.append(node('div',title,'dp-muted'),field(k,'dp-qos-value'));grid.append(part);}
-    c.append(grid,field('quality','dp-quality'));
+    negotiated.append(grid,field('quality','dp-quality'));c.append(negotiated);
     if(i===2){const b=button('读取中',()=>{
       if(live.enabled||live.recovery)return perform('disable');
       const single=!live.links[1]?.name;

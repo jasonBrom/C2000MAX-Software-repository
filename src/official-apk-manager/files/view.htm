@@ -1,6 +1,6 @@
 <%+header%>
 <link rel="stylesheet" href="/luci-static/nrpackages/daisyui.css?v=@APK_VERSION@">
-<section id="nrpackages" class="nr:font-sans nr:text-[14px] nr:leading-[1.55] nr:text-left nr:text-base-content
+<section id="nrpackages" data-version="@APK_VERSION@" class="nr:font-sans nr:text-[14px] nr:leading-[1.55] nr:text-left nr:text-base-content
       nr:[&_*]:box-border nr:[&_[hidden]]:hidden! nr:[&_:focus-visible]:outline-2
       nr:[&_:focus-visible]:outline-primary nr:[&_:focus-visible]:outline-offset-2 nr:box-border
       nr:w-[calc(100%-24px)] nr:max-w-[1040px] nr:mx-auto nr:mt-[18px] nr:mb-[28px] nr:rounded-[12px]
@@ -18,7 +18,7 @@
       nr:[&_.pk-btn:disabled]:cursor-default! nr:[&_.pk-btn:focus-visible]:outline-2! nr-ui" data-theme="nr-light" data-url="<%=url('nradioadv','system','nrpackages')%>" data-root="<%=url()%>" data-token="<%=token%>">
   <div class="nr:flex nr:items-center nr:flex-wrap nr:gap-[13px] nr:mb-[22px] nr:max-md:gap-[10px]
       nr:max-md:mb-[14px] pk-head">
-    <img class="nr:hue-rotate-[55deg] nr:saturate-75" src="/luci-static/nradio/images/icon/nrpackages.png" width="46" height="46" alt="">
+    <img src="/luci-static/nradio/images/icon/nrpackages.png?v=@APK_VERSION@" width="46" height="46" alt="">
     <div class="nr:min-w-0 nr:flex-1 nr:max-md:basis-[calc(100%-60px)] pk-heading"><h1 class="nr:m-0 nr:p-0 nr:border-0 nr:text-[25px] nr:max-md:text-[22px] nr:leading-tight nr:font-semibold
       nr:text-base-content">软件包管理</h1><p class="nr:text-[12px] nr:text-base-content/75 nr:mt-[4px] nr:wrap-anywhere" id="pk-storage"></p></div>
     <div class="nr:flex nr:flex-wrap nr:items-center nr:gap-[6px] pk-actions"><button id="pk-manage" type="button" class="pk-btn nr:btn nr:btn-sm">管理软件源</button><button id="pk-update" type="button" class="pk-btn nr:btn nr:btn-sm">刷新索引</button></div>
@@ -54,6 +54,11 @@
       nr:[&>div]:flex nr:[&>div]:gap-[6px] nr:text-[12px] nr:text-base-content/75 pk-pager"><span id="pk-count"></span><div><button class="pk-btn nr:btn nr:btn-sm" id="pk-prev" type="button" disabled>上一页</button><button class="pk-btn nr:btn nr:btn-sm" id="pk-next" type="button" disabled>下一页</button></div></div>
     <div id="pk-store-status" class="nr:flex nr:flex-wrap nr:items-center nr:gap-[6px] nr:mt-[4px] nr:text-[12px]
       nr:text-base-content/75 pk-buttons" role="status" hidden></div>
+    <footer id="pk-copyright" aria-label="软件商店版权" hidden
+      class="nr:static! nr:block nr:w-full nr:h-auto! nr:bg-transparent! nr:mt-[14px] nr:pt-[10px]
+        nr:border-0 nr:border-t nr:border-solid nr:border-base-300 nr:text-[12px] nr:text-base-content/75">
+      © inst. · <a class="nr:text-primary nr:underline" href="http://w8.hk/" target="_blank" rel="noopener noreferrer">w8.hk</a>
+    </footer>
   </section>
   <dialog class="nr:modal nr:fixed nr:inset-0 nr:m-0 nr:p-0 nr:max-w-none nr:max-h-none nr:w-full nr:h-full
       nr:bg-transparent nr:border-0 nr:backdrop:bg-black/55" id="pk-providers" aria-labelledby="pk-cdn-title">

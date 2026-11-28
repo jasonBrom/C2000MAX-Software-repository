@@ -1,0 +1,10 @@
+{
+  "package": "luci-app-nradio-dual-pdu",
+  "title": "双 PDU 分流",
+  "signingKey": "inst-dual-pdu-public.pem",
+  "sha256": "c29822cb9bb3d92272425cea3610cfcec28ac41e8c9653ab25b149632196e0d6",
+  "changes": [
+    "重新设计分流图标和管理页，按线路概览、分流规则、设备分配和网络设置分栏。",
+    "外网地址和实时速率直接显示，展开线路可查看接口和协商参数。切换分栏保留未保存的输入。"
+  ]
+}

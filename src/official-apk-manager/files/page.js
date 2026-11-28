@@ -130,7 +130,7 @@
     const matches=apps.filter(a=>[a.title,a.pkg,a.author,a.publisher].some(value=>value && value.toLowerCase().includes(query)));
     for(const app of matches) {
       const card=node('article',null,'pk-row pk-app nr:grid nr:grid-cols-[46px_minmax(0,1fr)_auto] nr:items-center nr:gap-x-[16px] nr:gap-y-[12px] nr:py-[21px] nr:border-0 nr:border-b nr:border-solid nr:border-base-300 nr:max-md:grid-cols-[38px_minmax(0,1fr)] nr:max-md:gap-[10px] nr:max-md:py-[16px] nr:[&>img]:self-start nr:[&>img]:size-[46px] nr:[&>img]:rounded-[9px] nr:[&>img]:object-contain nr:max-md:[&>img]:size-[38px] nr:max-md:[&>.pk-buttons]:col-start-2'), main=node('div',null,'pk-main nr:min-w-0 nr:wrap-anywhere nr:[&>strong]:font-mono nr:[&>strong]:text-[14px] nr:[&>h2]:border-0! nr:[&>h2]:m-0 nr:[&>h2]:p-0 nr:[&>h2]:text-[18px] nr:[&>h2]:font-semibold nr:[&>h2]:text-base-content');
-      const icon=node('img');icon.src=app.logo || '/luci-static/nradio/images/icon/nrpackages.png';icon.alt='';icon.width=48;icon.height=48;card.append(icon);
+      const icon=node('img');icon.src=(app.logo || '/luci-static/nradio/images/icon/nrpackages.png')+'?v='+encodeURIComponent(root.dataset.version);icon.alt='';icon.width=48;icon.height=48;card.append(icon);
       const version=!app.current?'版本 '+app.version:app.current===app.version?'已安装 '+app.current+(revision?' · 已是最新':''):
         '已安装 '+app.current+(app.upgradable?' → '+app.version:' · 仓库 '+app.version);
       main.append(node('h2',app.title),node('p',app.description,'pk-desc nr:mt-[4px] nr:text-[14px] nr:text-base-content'),node('div',version+(app.bundled && !app.current?' · 可离线安装':''),'pk-meta nr:text-[12px] nr:text-base-content/75 nr:[&_a]:text-primary nr:[&_a]:underline'));
@@ -162,6 +162,7 @@
     try {
       downloads.store(scope==='store');
       el('store-status').hidden=scope!=='store';
+      el('copyright').hidden=scope!=='store';
       el('update').textContent=scope==='store'?'检查更新':'刷新索引';
       el('query').placeholder=scope==='store'?'搜索名称、包名或作者':'输入软件包名称';
       el('query').setAttribute('aria-label',el('query').placeholder);

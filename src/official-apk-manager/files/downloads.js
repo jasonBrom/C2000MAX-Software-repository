@@ -136,7 +136,7 @@
       const run=element('button','一键下载 / 更新内核','nr-core-update pk-btn nr:btn nr:btn-sm nr:max-md:px-[8px]!');run.type='button';
       const toggle=element('button',null,'nr-core-toggle nr:group nr:inline-flex nr:items-center nr:gap-[5px] nr:min-h-[36px] nr:border-0 nr:p-0 nr:bg-transparent nr:text-base-content nr:text-[13px] nr:cursor-pointer nr:disabled:opacity-50');toggle.type='button';toggle.setAttribute('role','switch');
       const track=element('span',null,"nr-switch-track nr:relative nr:inline-block nr:shrink-0 nr:w-[38px] nr:h-[22px] nr:rounded-full nr:bg-base-content/60 nr:group-aria-checked:bg-primary nr:after:content-[''] nr:after:absolute nr:after:size-[16px] nr:after:top-[3px] nr:after:left-[3px] nr:after:rounded-full nr:after:bg-base-100 nr:group-aria-checked:after:translate-x-[16px]");track.setAttribute('aria-hidden','true');
-      toggle.append(...logo({logo:'edgeone.png'}),'EdgeOne 内核加速',track);
+      toggle.append(...logo({logo:'edgeone.png'}),'EdgeOne 下载加速',track);
       const error=element('span',null,'nr-core-error nr:text-error nr:wrap-anywhere');error.setAttribute('role','alert');
       toggle.onclick=async()=>{const on=toggle.getAttribute('aria-checked')!=='true';error.textContent='';try {await save('clash',on?'on':'off');}catch(e){error.textContent=e.message;}};
       run.onclick=()=>{if(!run.disabled) start();};

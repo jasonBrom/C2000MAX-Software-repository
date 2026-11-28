@@ -7,7 +7,7 @@
 双 PDU 分流使用 MT7987 OpenWrt SDK、对应目标库、APK v3 工具及 SDK 中的 `package/custom/dual-pdp-smart/data` 地址库。构建示例：
 
 ```sh
-fakeroot python3 src/official-dual-pdu/build.py "$SDK" "$OUT/luci-app-nradio-dual-pdu-1.6.4-r4.apk" --sign-key "$DUAL_SIGN_KEY"
+fakeroot python3 src/official-dual-pdu/build.py "$SDK" "$OUT/luci-app-nradio-dual-pdu-1.7.0-r1.apk" --sign-key "$DUAL_SIGN_KEY"
 fakeroot python3 tools/build-manager.py "$SDK" "$OUT" --sign-key "$MANAGER_SIGN_KEY"
 ```
 

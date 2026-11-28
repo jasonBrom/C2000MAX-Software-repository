@@ -1,9 +1,29 @@
 <script>
+// Only the stock page shell should grow with the document. OpenClash's dialogs
+// and editors keep their own scroll areas.
+{
+    const shell = document.currentScript.closest('.main');
+    if (shell) {
+        shell.classList.add('nr-clash-main');
+        document.documentElement.classList.add('nr-clash-page');
+        shell.addEventListener('wheel', event => {
+            if (event.ctrlKey || event.metaKey || event.shiftKey || !event.deltaY) return;
+            const preview = event.target.closest?.('#_oclog');
+            // 0.48.002 cancels the default wheel action in its live startup ticker.
+            if (preview?.wheelBlocked) event.stopPropagation();
+        }, {capture:true, passive:true});
+    }
+}
 try {
     if (localStorage.getItem('oc_guide_autostart') === null)
         localStorage.setItem('oc_guide_autostart', '0');
 } catch (_) {}
 </script>
+<style>
+.nr-clash-page .main.nr-clash-main {height:auto;max-height:none;overflow:visible}
+.nr-clash-page .nr-clash-main .oc #_oclog {overflow-y:hidden}
+.nr-clash-page body > .footer, .nr-clash-page body > .footer > .container {position:static}
+</style>
 <link rel="stylesheet" href="/luci-static/nrpackages/daisyui.css?v=@APK_VERSION@">
 <nav class="nr:flex nr:flex-wrap nr:gap-x-[10px] nr:mt-[8px] nr:mb-[14px] nr:border-0 nr:border-b
       nr:border-solid nr:border-current/25 nr-clash-nav" aria-label="OpenClash">

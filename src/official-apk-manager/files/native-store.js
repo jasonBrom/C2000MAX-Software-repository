@@ -9,7 +9,9 @@
         const div=(cls,text)=>{const e=document.createElement('div');e.className=cls;if(text)e.textContent=text;return e;};
         const card=div('app_box');card.dataset.nrApk=app.name;
         const icon=div('app_icon'), img=document.createElement('img');
-        img.className='app_icon_img';img.alt='';img.src='/luci-static/nradio/images/icon/app_default.png';icon.append(img);
+        img.className='app_icon_img';img.alt='';
+        img.src=app.logo ? app.logo+'?v='+encodeURIComponent(script.dataset.version) : '/luci-static/nradio/images/icon/app_default.png';
+        icon.append(img);
         const info=div('app_info'), title=div('app_title');
         title.append(div('app_name',app.title||app.name),div('app_version',app.version));
         const description=div('app_des');
