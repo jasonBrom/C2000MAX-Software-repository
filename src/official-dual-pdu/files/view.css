@@ -106,7 +106,6 @@
 }
 
 .dp-manager .dp-banner:empty, .dp-manager p:empty { display: none; }
-.dp-manager .dp-settings { margin-top: 16px; }
 .dp-manager summary { cursor: pointer; font-weight: 600; }
 .dp-manager .dp-cardhead h2 { margin: 0; }
 

@@ -1,16 +1,16 @@
-C2000MAX 官方 3.0.1 双 PDU 分流插件　1.7.0-r1
+C2000MAX 官方 3.0.1 双 PDU 分流插件　1.7.2-r1
 
 适用鲲鹏官方 3.0.1.n0.c0，OpenWrt 25.12-SNAPSHOT，板型 HCMT7987-SNSD，MT5700 模组。安装包架构为 aarch64_cortex-a53。
 
 安装
-此版依赖 ip-full。已使用 ip-full 的设备可登录「应用中心 → 本地导入」，上传 luci-app-nradio-dual-pdu-1.7.0-r1.apk。插件入口位于「已安装 → 双 PDU 分流」。
+此版依赖 ip-full。已使用 ip-full 的设备可登录「应用中心 → 本地导入」，上传 luci-app-nradio-dual-pdu-1.7.2-r1.apk。插件入口位于「已安装 → 双 PDU 分流」。
 
 原厂预装 ip-tiny 的设备需要一次迁移。将新 APK 与公钥复制到路由器上的同一目录，在该目录用 root 运行以下命令。示例使用软件包管理插件的 39 源。使用原厂源时，将下方 set 命令改为 set --，并将复制源公钥的路径改为 /etc/apk/keys/*.pem。软件源须提供本机架构的 ip-full 及依赖。
 
 keys=$(mktemp -d /tmp/dual-pdu-keys.XXXXXX)
 cp /usr/share/nradio-apk/keys39/*.pem ./inst-dual-pdu-public.pem "$keys/"
 set -- --repositories-file /usr/share/nradio-apk/39.list
-pkg=./luci-app-nradio-dual-pdu-1.7.0-r1.apk
+pkg=./luci-app-nradio-dual-pdu-1.7.2-r1.apk
 apk --keys-dir "$keys" verify "$pkg"
 apk --keys-dir "$keys" "$@" update
 
@@ -41,7 +41,7 @@ APK 与公钥的完整文件校验值见 SHA256SUMS。独立验签时把 APK 和
 
 mkdir -p ./dual-pdu-verify-keys
 cp ./inst-dual-pdu-public.pem ./dual-pdu-verify-keys/
-apk --keys-dir "$PWD/dual-pdu-verify-keys" verify ./luci-app-nradio-dual-pdu-1.7.0-r1.apk
+apk --keys-dir "$PWD/dual-pdu-verify-keys" verify ./luci-app-nradio-dual-pdu-1.7.2-r1.apk
 
 1.6.3-r1 实机验证
 原位升级后，已保存的「域名包含 ip.cn → PDU 2」规则自动查询 DNS 并填充地址集。有线电脑访问 my.ip.cn，返回的公网 IPv4 与第二路独立查询结果一致。连接跟踪也记录了第二路的 NAT 地址。升级前后的策略文件校验值相同。

@@ -1,0 +1,9 @@
+{
+  "package": "luci-app-nradio-dual-pdu",
+  "title": "双 PDU 分流",
+  "signingKey": "inst-dual-pdu-public.pem",
+  "sha256": "ad07b1f21d2312ae36f1a4c9585380addc87c967b93611a95b610a88405d1d14",
+  "changes": [
+    "网络设置直接显示第二路 APN、DNS、IPv6 回退及局域网 IPv4 选项。"
+  ]
+}

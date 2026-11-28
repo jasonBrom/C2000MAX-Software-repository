@@ -273,6 +273,8 @@ function job()
             end
         end
     end
-    reply({id=id, active=code==nil, code=code, log=log, progress=progress, indexPending=fs.access(state.."index-pending") or false,
+    local finished = code == 0 and fs.stat(state.."code", "mtime")
+    local completedAgo = finished and math.max(0, os.time() - finished) or nil
+    reply({id=id, completedAgo=completedAgo, active=code==nil, code=code, log=log, progress=progress, indexPending=fs.access(state.."index-pending") or false,
         op=(fs.readfile(state.."operation") or ""):match("%S+"), pkg=(fs.readfile(state.."package") or ""):match("%S+")})
 end

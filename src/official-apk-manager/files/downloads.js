@@ -47,6 +47,20 @@
     }
     let data, locked=false, saving=false, pendingCore=null;
     const latency=new Map(), probes=new Map();
+    let noticeTimer;
+    function taskNotice(host,job,logLink) {
+      clearTimeout(noticeTimer);
+      host.hidden=!job;
+      if(logLink) logLink.hidden=true;
+      if(!job || job.active || job.code!==0 || job.indexPending) return;
+      const remaining=5000-(job.completedAgo || 0)*1000;
+      function dismiss() {
+        host.hidden=true;
+        if(logLink) logLink.hidden=false;
+      }
+      if(remaining>0) noticeTimer=setTimeout(dismiss,remaining);
+      else dismiss();
+    }
     async function request(method,values={},post=false) {
       const url=new URL(root.dataset.url+'/'+method,location.href);
       const params=new URLSearchParams(values), opts={cache:'no-store'};
@@ -88,7 +102,7 @@
     }
     function providerLine(p) {
       const name=element('strong',p.name), domain=element('small',p.domain);
-      const info=element('span',null,'nr-provider-host nr:grid nr:min-w-0 nr:leading-tight nr:[&>strong]:text-[13px] nr:[&>small]:text-[12px] nr:[&>small]:font-normal nr:[&>small]:text-base-content/75'); info.append(name,domain);
+      const info=element('span',null,'nr-provider-host nr:grid nr:min-w-0 nr:leading-normal nr:[&>strong]:text-[13px] nr:[&>small]:text-[12px] nr:[&>small]:font-normal nr:[&>small]:text-base-content/75'); info.append(name,domain);
       const delay=element('span','检测中…','nr-delay nr:ml-auto nr:whitespace-nowrap nr:text-[12px] nr:font-normal nr:tabular-nums nr:text-base-content/75');
       delay.title='路由器 HTTPS 首字节延迟';measure(p).then(text=>{delay.textContent=text;});
       return [...logo(p),info,delay];
@@ -121,7 +135,7 @@
         try {
           await refresh();
           const options=data.providers.map(p=>{
-            const option=element('button',null,'nr-provider pk-btn nr:btn nr:btn-sm nr:flex nr:justify-start nr:items-center nr:gap-[10px] nr:min-h-[52px] nr:w-full nr:text-left nr:aria-pressed:outline-2 nr:aria-pressed:outline-primary');option.type='button';option.dataset.nrProvider=p.id;
+            const option=element('button',null,'nr-provider-option nr:btn nr:btn-sm nr:aria-pressed:outline-2 nr:aria-pressed:outline-primary');option.type='button';option.dataset.nrProvider=p.id;
             option.append(...providerLine(p));
             option.onclick=async()=>{try {await save('provider',p.id);dialog.close();} catch(e){err.textContent=e.message;}};
             return option;
@@ -142,7 +156,7 @@
       run.onclick=()=>{if(!run.disabled) start();};
       group.append(run,toggle);host.append(group,error);sync();
     }
-    return {request,refresh,settings,store,core,progress,busy(value){locked=value;sync();}};
+    return {request,refresh,settings,store,core,progress,taskNotice,busy(value){locked=value;sync();}};
   }
   window.NrDownloads=controls;
   const root=document.getElementById('nr-clash-tools');
@@ -154,7 +168,8 @@
     clearTimeout(timer);
     try {
       const j=await client.request('job');
-      client.busy(j.active);client.progress(status,j.op==='core-update'?j:null);
+      const coreJob=j.op==='core-update'?j:null;
+      client.busy(j.active);client.progress(status,coreJob);client.taskNotice(status,coreJob);
       log.hidden=j.op!=='core-update' || j.active || j.code===0;
       if(!log.hidden) log.textContent=j.log;
       if(j.active) timer=setTimeout(poll,1000);

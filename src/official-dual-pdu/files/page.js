@@ -107,7 +107,7 @@ function advancedStatus(){
 }
 function controls(){
   const ready=!!live&&!busy&&!live.enabling;
-  for(const section of root.querySelectorAll('section,details.dp-settings'))section.inert=busy||!!(live&&live.enabling);
+  for(const section of root.querySelectorAll('section'))section.inert=busy||!!(live&&live.enabling);
   for(const k of ['rule-add','priority','device-add'])el(k).disabled=!ready;
   el('probe').disabled=!ready||!!live?.probing;
   el('probe').textContent=live?.probing?'正在查询外网 IP…':'刷新外网 IP 与协商参数';

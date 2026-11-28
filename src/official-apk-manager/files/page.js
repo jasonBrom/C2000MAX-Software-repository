@@ -157,7 +157,7 @@
     }
     if(!matches.length) frag.append(node('p',query?'没有匹配的应用。':'当前清单暂无应用。','pk-empty nr:py-[24px] nr:text-base-content/75'));
     el('result').replaceChildren(frag);
-    el('count').textContent=(revision?'仓库清单第 '+revision+' 版':'内置清单')+' · '+matches.length+' 个应用';
+    el('count').textContent=matches.length+' 个应用';
     buttons();
   }
   async function list() {
@@ -263,7 +263,9 @@
       if (d.id) {
         const title=labels[d.op] || {configure:'软件源切换',update:'索引刷新'}[d.op] || '任务';
         downloads.progress(el('progress'),active?d:null);
-        el('task').hidden=!settings?.mode && !active && !was && d.op!=='core-update'; el('log').textContent=d.log || '暂无输出';
+        const show=!!settings?.mode || active || was || d.op==='core-update';
+        downloads.taskNotice(el('task'),show?d:null,el('last-log'));
+        el('log').textContent=d.log || '暂无输出';
         el('task').dataset.state=active?'active':d.code===0?'done':'error';
         el('task-title').textContent=!active&&d.code===0&&d.indexPending?'软件源已保存，在线索引待刷新':title+(active?'中…':d.code===0?'完成':'失败');
         if (!active && was && d.code===0 && d.op==='store-upgrade' && d.pkg==='luci-app-nradio-apk-manager') {
@@ -329,7 +331,7 @@
   el('risk').oncancel=e=>{e.preventDefault();if(performance.now()>=readUntil)backToChoice();};
   el('risk-back').onclick=backToChoice;
   el('accept').onclick=()=>{if(performance.now()<readUntil)return;clearInterval(riskTimer);el('risk').close();start({ticket},'activate');};
-  el('details').onclick=()=>el('history').showModal(); el('close-log').onclick=()=>el('history').close();
+  el('details').onclick=el('last-log').onclick=()=>el('history').showModal(); el('close-log').onclick=()=>el('history').close();
   el('source-log').onclick=()=>el('history').showModal();
   el('failure-close').onclick=()=>el('failure').close();
   el('failure').onclose=()=>{if(failureTrigger?.isConnected) failureTrigger.focus(); failureTrigger=null;};

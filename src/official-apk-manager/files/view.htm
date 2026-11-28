@@ -52,11 +52,11 @@
     </div>
     <div id="pk-result" aria-live="polite"></div>
     <div class="nr:flex nr:justify-between nr:items-center nr:flex-wrap nr:pt-[12px] nr:gap-[8px]
-      nr:[&>div]:flex nr:[&>div]:gap-[6px] nr:text-[12px] nr:text-base-content/75 pk-pager"><span id="pk-count"></span><div><button class="pk-btn nr:btn nr:btn-sm" id="pk-prev" type="button" disabled>上一页</button><button class="pk-btn nr:btn nr:btn-sm" id="pk-next" type="button" disabled>下一页</button></div></div>
-    <footer id="pk-copyright" aria-label="软件商店版权" hidden
+      nr:[&>div]:flex nr:[&>div]:gap-[6px] nr:text-[12px] nr:text-base-content/75 pk-pager"><span id="pk-count"></span><button type="button" id="pk-last-log" class="pk-link" hidden>上次任务日志</button><div><button class="pk-btn nr:btn nr:btn-sm" id="pk-prev" type="button" disabled>上一页</button><button class="pk-btn nr:btn nr:btn-sm" id="pk-next" type="button" disabled>下一页</button></div></div>
+    <footer id="pk-copyright" aria-label="软件商店页脚" hidden
       class="nr:static! nr:block nr:w-full nr:h-auto! nr:bg-transparent! nr:mt-[14px] nr:pt-[10px]
         nr:border-0 nr:border-t nr:border-solid nr:border-base-300 nr:text-[12px] nr:text-base-content/75">
-      © inst. · <a class="nr:text-primary nr:underline" href="http://w8.hk/" target="_blank" rel="noopener noreferrer">w8.hk</a>
+      © inst. · <a class="nr:text-primary nr:underline" href="http://w8.hk/" target="_blank" rel="noopener noreferrer">w8.hk</a> · <a class="nr:text-primary nr:underline" href="https://github.com/jasonBrom/C2000MAX-Software-repository/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">提交插件</a>
     </footer>
   </section>
   <dialog class="nr:modal nr:fixed nr:inset-0 nr:m-0 nr:p-0 nr:max-w-none nr:max-h-none nr:w-full nr:h-full
@@ -76,11 +76,11 @@
       nr:wrap-anywhere" id="pk-source-title">选择默认软件源</h2><p class="nr:text-[12px] nr:text-base-content/75 pk-muted">所选软件源用于此插件的查询和安装。</p>
     <fieldset class="nr:grid nr:gap-[7px] nr:my-[12px] nr:border-0 nr:p-0 nr:[&_small]:block" id="pk-choices"><legend class="nr:sr-only pk-sr">默认软件源</legend>
       <label class="nr:flex nr:gap-[10px] nr:items-center nr:p-[10px] nr:m-0 nr:rounded-md nr:border nr:border-solid
-      nr:border-base-300 nr:cursor-pointer nr:has-checked:border-primary nr:has-checked:bg-base-200"><input class="nr:size-[17px] nr:static nr:m-0 nr:shrink-0 nr:text-primary nr:radio nr:radio-sm" type="radio" name="pk-source" value="official"><span><b>原厂软件源</b><small>跟随设备当前的 OpenWrt 配置</small></span></label>
+      nr:border-base-300 nr:cursor-pointer nr:has-checked:border-primary nr:has-checked:bg-base-200"><input type="radio" name="pk-source" value="official"><span><b>原厂软件源</b><small>跟随设备当前的 OpenWrt 配置</small></span></label>
       <label class="nr:flex nr:gap-[10px] nr:items-center nr:p-[10px] nr:m-0 nr:rounded-md nr:border nr:border-solid
-      nr:border-base-300 nr:cursor-pointer nr:has-checked:border-primary nr:has-checked:bg-base-200"><input class="nr:size-[17px] nr:static nr:m-0 nr:shrink-0 nr:text-primary nr:radio nr:radio-sm" type="radio" name="pk-source" value="39"><span><b>imm软件源</b><small>ImmortalWrt 25.12 · mediatek/filogic</small></span></label>
+      nr:border-base-300 nr:cursor-pointer nr:has-checked:border-primary nr:has-checked:bg-base-200"><input type="radio" name="pk-source" value="39"><span><b>imm软件源</b><small>ImmortalWrt 25.12 · mediatek/filogic</small></span></label>
       <label class="nr:flex nr:gap-[10px] nr:items-center nr:p-[10px] nr:m-0 nr:rounded-md nr:border nr:border-solid
-      nr:border-base-300 nr:cursor-pointer nr:has-checked:border-primary nr:has-checked:bg-base-200"><input class="nr:size-[17px] nr:static nr:m-0 nr:shrink-0 nr:text-primary nr:radio nr:radio-sm" type="radio" name="pk-source" value="custom"><span><b>自定义软件源</b><small>手动添加、编辑或移除索引地址</small></span></label>
+      nr:border-base-300 nr:cursor-pointer nr:has-checked:border-primary nr:has-checked:bg-base-200"><input type="radio" name="pk-source" value="custom"><span><b>自定义软件源</b><small>手动添加、编辑或移除索引地址</small></span></label>
     </fieldset>
     <details id="pk-addresses"><summary>查看源地址</summary><ul class="nr:pl-[18px] nr:my-[6px] nr:font-mono nr:text-[12px] nr:wrap-anywhere" id="pk-feeds"></ul></details>
     <div id="pk-editor" hidden><label for="pk-urls">索引地址 <small>每行一个</small></label>

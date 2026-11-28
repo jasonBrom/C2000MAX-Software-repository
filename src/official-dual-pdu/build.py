@@ -14,7 +14,7 @@ if apk_build and os.geteuid() != 0:
     ap.error("run the APK build under fakeroot for root-owned archive entries")
 if not apk_build and args.sign_key:
     ap.error("--sign-key applies to APK packages")
-apk_version = "1.7.1-r1"
+apk_version = "1.7.2-r1"
 display_version = apk_version.partition("-")[0] if apk_build else "1.5.0"
 cc=next(S.glob("staging_dir/toolchain-aarch64*/bin/aarch64-openwrt-linux-musl-gcc"))
 def groups(target):

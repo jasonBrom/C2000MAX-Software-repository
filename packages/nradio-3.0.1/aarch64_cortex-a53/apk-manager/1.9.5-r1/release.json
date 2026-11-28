@@ -1,0 +1,11 @@
+{
+  "package": "luci-app-nradio-apk-manager",
+  "title": "软件包管理",
+  "signingKey": "inst-apk-manager-public.pem",
+  "sha256": "c8dc48471aa3bbe31d6128460a2b00fe1527b4d7f91c94a6f907e205468ea470",
+  "changes": [
+    "修复手机端 CDN 选择弹窗文字间距和原厂主题的软件源单选按钮。",
+    "成功提示 5 秒后收起，可重新查看上次任务日志。商店底部显示应用数量，并新增提交插件入口。",
+    "内置双 PDU 分流 1.7.2-r1，支持离线安装。"
+  ]
+}

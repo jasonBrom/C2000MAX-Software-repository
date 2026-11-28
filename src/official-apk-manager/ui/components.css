@@ -3,7 +3,7 @@
 @import "tailwindcss/utilities.css" source("../files");
 @plugin "daisyui" {
   themes: false;
-  include: button, tab, input, textarea, progress, radio, modal;
+  include: button, tab, input, textarea, progress, modal;
   logs: false;
 }
 @plugin "daisyui/theme" {
@@ -71,4 +71,52 @@
   --border: 1px;
   --depth: 0;
   --noise: 0;
+}
+
+/* The stock theme sizes form controls and button text independently. */
+#pk-choices input[type="radio"] {
+  appearance: auto;
+  accent-color: var(--color-primary);
+  position: static;
+  flex: none;
+  box-sizing: border-box;
+  width: 18px;
+  min-width: 18px;
+  height: 18px;
+  min-height: 18px;
+  margin: 0;
+  padding: 0;
+}
+#nrpackages .nr-provider-option {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) auto;
+  grid-template-areas: "logo host delay";
+  align-items: center;
+  justify-content: stretch;
+  gap: 2px 10px;
+  width: 100%;
+  min-width: 0;
+  height: auto;
+  min-height: 48px;
+  padding: 8px 12px;
+  text-align: start;
+  white-space: normal;
+}
+#nrpackages .nr-provider-option img { grid-area: logo; }
+#nrpackages .nr-provider-option .nr-provider-host { grid-area: host; }
+#nrpackages .nr-provider-option .nr-delay { grid-area: delay; margin: 0; }
+#nrpackages .nr-provider-host {
+  row-gap: 2px;
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#nrpackages .nr-provider-host > * { height: auto; line-height: 1.45; }
+@media (max-width: 480px) {
+  #nrpackages .nr-provider-option {
+    grid-template-columns: 22px minmax(0, 1fr);
+    grid-template-areas: "logo host" ". delay";
+  }
+  #nrpackages .nr-provider-option img { align-self: start; }
+  #nrpackages .nr-provider-option .nr-delay { justify-self: start; line-height: 1.45; }
 }

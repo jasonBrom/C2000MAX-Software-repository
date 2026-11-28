@@ -37,13 +37,13 @@
 </section>
 </div>
 <div id="nd-panel-settings" class="nd-panel" role="tabpanel" aria-labelledby="nd-tab-settings">
-<details class="dp-card dp-settings"><summary>第二路 APN 与开机连接</summary>
+<section class="dp-card" aria-labelledby="nd-apn-title"><h3 id="nd-apn-title">第二路 APN 与开机连接</h3>
   <div class="dp-form"><label for="nd-proto">协议</label><select id="nd-proto"><option value="KEEP">沿用模组配置</option><option value="IPV4V6">IPv4 + IPv6</option><option value="IP">仅 IPv4</option><option value="IPV6">仅 IPv6</option></select>
   <label for="nd-apn">APN</label><input id="nd-apn" type="text" maxlength="100" placeholder="留空使用运营商默认 APN"></div>
   <p class="dp-muted">启用第二路后，路由器开机会自动连接。关闭第二路后可编辑 APN。</p>
   <button type="button" id="nd-apn-save" disabled>保存第二路 APN</button>
-</details>
-<details class="dp-card dp-settings"><summary>DNS 与 IPv6 高级设置</summary>
+</section>
+<section class="dp-card" aria-labelledby="nd-dns-title"><h3 id="nd-dns-title">DNS 与 IPv6 高级设置</h3>
   <div class="dp-form">
     <label for="nd-dns">路由器 DNS 上游</label><select id="nd-dns"><option value="auto">自动（拨号下发）</option><option value="ali">阿里 DNS</option><option value="tencent">腾讯 DNSPod</option><option value="dns114">114 DNS</option><option value="baidu">百度 DNS</option><option value="cloudflare">Cloudflare</option><option value="custom">自定义</option><option value="system" disabled>沿用系统配置</option></select>
     <label id="nd-servers-label" for="nd-servers" hidden>DNS 地址</label><input id="nd-servers" hidden maxlength="512" placeholder="1 至 6 个 IP，以空格分隔">
@@ -54,7 +54,7 @@
   <hr><label class="nd-switch"><input id="nd-lan4" type="checkbox"><span>局域网 IPv4 兼容模式</span></label>
   <p class="dp-muted">如果部分网页或 App 通过 IPv6 打不开，可开启此模式。整个局域网将使用 IPv4 上网，现有公网 IPv6 连接会中断。关闭可恢复原有 IPv6 设置。</p>
   <button type="button" id="nd-lan4-save" disabled>保存兼容模式</button>
-</details>
+</section>
 </div>
 <div class="nd-footer">原厂系统版 @DISPLAY_VERSION@ · inst.</div>
 <dialog id="nd-editor" aria-labelledby="nd-editor-title">
