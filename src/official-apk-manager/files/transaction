@@ -57,7 +57,7 @@ activate() {
 case "$op" in
     configure) [ "$mode" = start ] || exit 2 ;;
     update|store-sync|core-update) [ -z "$pkg" ] || exit 2 ;;
-    add|upgrade|del|store-add|store-del)
+    add|upgrade|del|store-add|store-upgrade|store-del)
         case "$pkg" in ''|[!A-Za-z0-9]*|*[!A-Za-z0-9+_.-]*) exit 2 ;; esac
         [ "${#pkg}" -le 128 ] || exit 2 ;;
     *) exit 2 ;;
@@ -67,12 +67,20 @@ if [ "$op" != configure ] && [ "$op" != core-update ] && [ ! -s "$config/profile
 fi
 store=/usr/share/nradio-apk/store
 storemeta=/usr/libexec/nradio-apk/store-package
+manager=luci-app-nradio-apk-manager
+if [ "$pkg" = "$manager" ] && [ "$op" != store-upgrade ]; then echo '请从商店更新管理器。'; exit 1; fi
 prepare_store() {
     case "$op" in
-        store-add|store-del)
+        store-add|store-upgrade|store-del)
             pin=$("$storemeta" "$pkg" pin) || { echo '此应用尚未上架。'; return 1; }
             catalog_dir=$("$storemeta" directory) || return 1
-            if [ "$op" = store-add ]; then "$storemeta" "$pkg" available || return 1; fi ;;
+            [ "$op" != store-del ] || return 0
+            "$storemeta" "$pkg" available || return 1
+            current=$(/usr/bin/apk --no-network --repositories-file /dev/null query --from installed --fields version --format json --match name -- "$pkg" 2>/dev/null | jsonfilter -e '@[0].version') || current=''
+            if [ -n "$current" ]; then
+                version=$("$storemeta" "$pkg" version) || return 1
+                [ "$(/usr/bin/apk version -t "$current" "$version")" = '<' ] || { echo '本机已有相同或更高版本。'; return 1; }
+            elif [ "$op" = store-upgrade ]; then echo '应用尚未安装。'; return 1; fi ;;
     esac
 }
 offline_apk() {
@@ -125,7 +133,10 @@ stage_archive() (
         echo "$file" >> "$dest/downloaded"
     fi
     progress "校验 $name"
-    printf '%s  %s\n' "$sum" "$dest/$file" | sha256sum -c -
+    printf '%s  %s\n' "$sum" "$dest/$file" | sha256sum -c - || exit 1
+    if [ "$name" = "$manager" ]; then
+        /usr/bin/apk --keys-dir /usr/share/nradio-apk/modules verify "$dest/$file"
+    fi
 )
 store_install() (
     if "$storemeta" "$pkg" bundled; then indexed_install "$@"; exit $?; fi
@@ -142,7 +153,7 @@ store_install() (
     while IFS= read -r name; do stage_archive "$name" || exit 1; done < "$dest/needed"
     progress '安装应用及依赖'
     NR_STORE_DIR="$dest" indexed_install || exit $?
-    [ -f "$dest/downloaded" ] || exit 0
+    [ "$pkg" != "$manager" ] && [ -f "$dest/downloaded" ] || exit 0
     while IFS= read -r file; do
         needed=$(du -k "$dest/$file" | awk '{print $1}')
         free=$(df -Pk /usr/share/nradio-apk | awk 'END{print $4}')
@@ -153,7 +164,7 @@ store_install() (
 )
 invoke() {
     case "$op" in
-        store-add) store_install "$@" ;;
+        store-add|store-upgrade) store_install "$@" ;;
         store-del)
             if [ "$pkg" = luci-app-nradio-dual-pdu ]; then offline_apk "$@" del -- "$pkg"
             else "$apk" --timeout 20 --progress=no "$@" del -- "$pkg"; fi ;;
@@ -164,13 +175,18 @@ invoke() {
 }
 plan() {
     invoke --simulate > "$1" 2>&1 || { cat "$1"; return 1; }
-    if [ "$op" = store-add ]; then "$storemeta" planned "$1" >/dev/null || return 1; fi
-    if [ "$op" = store-add ] && { [ "$pkg" = luci-app-nradio-dual-pdu ] || [ "$pkg" = luci-app-openclash ]; } && awk '
-        /^\( *[0-9]+\/ *[0-9]+\) / {
-            if ($2=="Downgrading" || (($2=="Purging" || $2=="Removing") && $3!="ip-tiny")) bad=1
-        } END {exit !bad}' "$1"; then
-        cat "$1"; echo '当前安装方案会降级或移除其他软件包，请先检查依赖。'; return 1
+    case "$op" in store-add|store-upgrade) "$storemeta" planned "$1" >/dev/null || return 1 ;; esac
+    if [ "$pkg" != "$manager" ] && grep -Eq "^\\([ ]*[0-9]+/[ ]*[0-9]+\\) [A-Za-z]+ $manager " "$1"; then
+        echo '此操作会同时更改软件包管理器，请先在商店单独更新管理器。'; return 1
     fi
+    case "$op/$pkg" in
+        store-upgrade/*|store-add/luci-app-nradio-dual-pdu|store-add/luci-app-openclash)
+            if awk '/^\( *[0-9]+\/ *[0-9]+\) / {
+                if ($2=="Downgrading" || (($2=="Purging" || $2=="Removing") && $3!="ip-tiny")) bad=1
+            } END {exit !bad}' "$1"; then
+                cat "$1"; echo '当前安装方案会降级或移除其他软件包，请先检查依赖。'; return 1
+            fi ;;
+    esac
     if grep -Eq '^\([ ]*[0-9]+/[ ]*[0-9]+\) [A-Za-z]+ kernel([[:space:]]|$)' "$1"; then
         cat "$1"
         echo '这项操作会更换或移除原厂内核。请使用与设备内核 ABI 匹配的软件包。'
@@ -200,7 +216,7 @@ preview_hash() {
 }
 case "$mode" in
     preview)
-        case "$op" in update|store-sync|core-update) exit 2 ;; store-add|store-del) lock; prepare_store ;; esac
+        case "$op" in update|store-sync|core-update) exit 2 ;; store-add|store-upgrade|store-del) lock; prepare_store ;; esac
         tmp=$(mktemp "$state/preview.XXXXXX")
         trap 'rm -f "$tmp"' EXIT
         plan "$tmp" || exit 1
@@ -223,6 +239,7 @@ EOF
         id=$(cat /proc/sys/kernel/random/uuid)
         rm -f "$state/code" "$state/index-pending" "$state/progress" "$state/headers" "$state/apk-progress"; : > "$state/log"
         printf '%s\n' "$op" > "$state/operation"
+        printf '%s\n' "$pkg" > "$state/package"
         printf '%s\n' "$id" > "$state/id.new"; mv "$state/id.new" "$state/id"
         (
             rc=0
@@ -247,6 +264,11 @@ EOF
             else
                 case "$op" in del|store-del) progress '卸载应用及依赖' ;; *) progress '安装软件包及依赖' ;; esac
                 (exec 9>&-; export NR_APK_PROGRESS=1; invoke) 7>"$state/apk-progress" || rc=$?
+                if [ "$rc" = 0 ] && [ "$op" = store-upgrade ]; then
+                    delta=$(mktemp -d "$state/registration.XXXXXX")
+                    "$storemeta" registration "$pkg" "$delta" || echo 'APK 已更新，原厂应用中心版本信息未同步。'
+                    rm -f "$delta/appcenter"; rmdir "$delta" || :
+                fi
             fi
             printf '%s\n' "$rc" > "$state/code.new"; mv "$state/code.new" "$state/code"
         ) </dev/null > "$state/log" 2>&1 &

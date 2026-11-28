@@ -12,10 +12,15 @@
 .nr-app-core{grid-column:2/-1}
 .nr-core-actions{display:flex;gap:12px;align-items:center;margin:10px 0}
 .nr-app-core .nr-core-actions{margin:0}
-.nr-core-label{display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-size:14px;color:inherit}
-.nr-core-label input{width:2.3em;height:1.35em;border-radius:1em;appearance:none;-webkit-appearance:none;cursor:pointer;background:radial-gradient(circle at .69em center,white .45em,transparent .5em),#778186;margin:0;border:1px solid transparent}
-.nr-core-label input:checked{background:radial-gradient(circle at 1.55em center,white .45em,transparent .5em),#16816c}
-.nr-core-label input:focus-visible{outline:2px solid #349eec;outline-offset:2px}
+#nrpackages .nr-core-toggle,#nr-clash-tools .nr-core-toggle{display:inline-flex;align-items:center;gap:7px;min-height:32px;padding:3px 4px;background:transparent;border:0;color:inherit;font:inherit;cursor:pointer;line-height:1.3}
+.nr-switch-track{display:inline-block;position:relative;box-sizing:border-box;flex:0 0 38px;width:38px;height:22px;border:1px solid #65787c;background:#718084;border-radius:99px}
+.nr-switch-track::after{content:"";display:block;position:absolute;left:2px;top:2px;width:16px;height:16px;background:#fff;border-radius:50%;box-shadow:0 1px 2px #0005}
+.nr-core-toggle[aria-checked=true] .nr-switch-track{background:#16816c;border-color:#16816c}
+.nr-core-toggle[aria-checked=true] .nr-switch-track::after{transform:translateX(16px)}
+.nr-core-toggle:focus-visible{outline:2px solid #349eec;outline-offset:2px}
+#nrpackages #pk-store-status{padding:8px 20px;justify-content:flex-start;align-items:center;gap:12px;border-bottom:1px solid var(--line);font-size:13px;color:var(--muted)}
+#nrpackages[data-theme=dark] .pk-open{color:#102e28}
+#nrpackages .pk-app+.pk-app{border-top:1px solid var(--line)}
 .nr-core-actions :disabled{opacity:.55;cursor:not-allowed}
 #nr-clash-tools .nr-core-update{border:1px solid #82929480;border-radius:6px;color:inherit;background:transparent;padding:6px 10px}
 .nr-core-error{color:#d1614e}
@@ -26,6 +31,6 @@
   .nr-app-core{grid-column:1/-1}
   .nr-core-actions{gap:8px}
   #nrpackages .nr-core-update,#nr-clash-tools .nr-core-update{font-size:13px;padding:6px 8px}
-  .nr-core-label{font-size:13px}
-  .nr-core-toggle{flex:none}
+  #nrpackages .nr-core-toggle,#nr-clash-tools .nr-core-toggle{font-size:13px;gap:4px}
+  #nrpackages #pk-store-status{padding:8px 12px}
 }

@@ -16,6 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 TARGET = "aarch64_cortex-a53"
 ARCHIVE = "store-v1.apk"
 CATALOG_PKG = "nradio-store-catalog"
+MANAGER = "luci-app-nradio-apk-manager"
 
 
 def require(ok, message):
@@ -24,11 +25,13 @@ def require(ok, message):
 
 
 def validate(data):
-    require(set(data) == {"schema", "firmware", "architecture", "revision", "apps"}
+    require(set(data) - {"manager"} == {"schema", "firmware", "architecture", "revision", "apps"}
             and data["schema"] == 1 and data["architecture"] == TARGET
             and data["firmware"] == "nradio-3.0.1", "Unsupported catalog target or schema")
     require(type(data["revision"]) is int and 0 < data["revision"] < 10**9, "Invalid revision")
     require(isinstance(data["apps"], list) and len(data["apps"]) <= 256, "Invalid app list")
+    if "manager" in data:
+        require(isinstance(data["manager"], str) and re.fullmatch(r"\d+\.\d+\.\d+-r\d+", data["manager"]), "Invalid manager version")
     seen = set()
     for app in data["apps"]:
         required = {"pkg", "title", "publisher", "description", "status", "version", "url", "sha256", "route"}
@@ -71,14 +74,35 @@ def apk_records(apk, index):
     return receipts
 
 
-def resolved(data, receipts):
-    require(receipts.keys() == {a["pkg"] for a in data["apps"]}, "Index packages differ from the list")
-    apps = []
-    for app in data["apps"]:
+def manager_entry(data):
+    version = data.get("manager")
+    if not version:
+        return None
+    directory = Path("packages") / data["firmware"] / TARGET / "apk-manager" / version
+    release = json.loads((ROOT / directory / "release.json").read_bytes())
+    require(release["package"] == MANAGER and release["signingKey"] == "inst-apk-manager-public.pem", "Invalid manager release")
+    filename = f"{MANAGER}-{version}.apk"
+    tag = "apk-manager-" + version
+    project = "jasonBrom/C2000MAX-Software-repository"
+    return dict(pkg=MANAGER, title="软件包管理", version=version, status="active", publisher="inst.",
+                description="软件商店与 APK 管理器", route="nradioadv/system/nrpackages", sha256=release["sha256"],
+                url=f"https://github.com/{project}/releases/download/{tag}/{filename}",
+                githubPath=f"{project}/{tag}/{directory.as_posix()}/{filename}")
+
+
+def resolved(data, receipts, manager):
+    entries = [*data["apps"], *([manager] if manager else [])]
+    require(receipts.keys() == {a["pkg"] for a in entries}, "Index packages differ from the list")
+    result = dict(data, apps=[])
+    for app in entries:
         version, identity = receipts[app["pkg"]]
         require(version == app["version"], f"{app['pkg']}: version mismatch")
-        apps.append(dict(app, identity=identity))
-    return dict(data, apps=apps)
+        record = dict(app, identity=identity)
+        if app is manager:
+            result["manager"] = record
+        else:
+            result["apps"].append(record)
+    return result
 
 
 def public_list(data):
@@ -95,7 +119,10 @@ def public_list(data):
             target = app["homepage"].replace("|", "%7C")
             title = f"[{title}](<{target}>)"
         lines.append(f"| {title} | `{app['pkg']}` | {cell(app['version'])} | {cell(app.get('author', '—'))} | {cell(app['publisher'])} | {status} |")
-    lines.extend(["", "在管理器的「软件商店」点击「刷新应用列表」即可同步。维护者在清单中添加、更新或下架应用后，重新签署清单并提交。",
+    check_label = "检查更新" if data.get("manager") else "刷新应用列表"
+    if data.get("manager"):
+        lines.extend(["", f"软件包管理器稳定版为 {data['manager']}。"])
+    lines.extend(["", f"在管理器的「软件商店」点击「{check_label}」即可同步。维护者在清单中添加、更新或下架应用后，重新签署清单并提交。",
                   "", "[编辑应用清单](apps.json) · [上架与维护说明](../docs/store.md)", ""])
     return "\n".join(lines)
 
@@ -132,6 +159,11 @@ def main():
     args = parser.parse_args()
     data = json.loads(args.manifest.read_text(encoding="utf8"))
     validate(data)
+    if "manager" in data and args.manifest.resolve() == ROOT / "catalog/apps.json":
+        stable = json.loads((ROOT / "catalog/stable.json").read_bytes())["apps"]
+        require(any(a["id"] == "apk-manager" and a["version"] == data["manager"] and
+                    a["firmware"] == data["firmware"] and a["architecture"] == TARGET for a in stable),
+                "Store manager version differs from stable.json")
     if args.base:
         ref = args.base + ":catalog/apps.json"
         if not subprocess.run(["git", "cat-file", "-e", ref], cwd=ROOT, stderr=subprocess.DEVNULL).returncode:
@@ -152,12 +184,17 @@ def main():
         files = work / "files"
         files.mkdir()
         version = str(data["revision"]) + "-r0"
+        manager = manager_entry(data)
         if args.build:
             archives = [fetch_archive(a, work, args.archives) for a in data["apps"]]
+            if manager:
+                archive = fetch_archive(manager, work, args.archives)
+                subprocess.run([*apk, "verify", archive], check=True)
+                archives.append(archive)
             index = files / "packages.adb"
             subprocess.run([*apk, "--allow-untrusted", "mkndx", "--hash", "sha256", "--sign-key", args.build,
                             "-o", index, *archives], check=True)
-            runtime = resolved(data, apk_records(args.apk, index))
+            runtime = resolved(data, apk_records(args.apk, index), manager)
             (files / "apps.json").write_text(json.dumps(runtime, ensure_ascii=False, indent=2) + "\n", encoding="utf8")
             candidate = work / ARCHIVE
             subprocess.run([*apk, "mkpkg", "--sign-key", args.build, "-I", "name:" + CATALOG_PKG,
@@ -173,7 +210,7 @@ def main():
         require({p.name for p in extracted.iterdir()} == {"apps.json", "packages.adb"}, "Unexpected archive layout")
         index = extracted / "packages.adb"
         subprocess.run([*apk, "verify", index], check=True)
-        require(resolved(data, apk_records(args.apk, index)) == json.loads((extracted / "apps.json").read_bytes()),
+        require(resolved(data, apk_records(args.apk, index), manager) == json.loads((extracted / "apps.json").read_bytes()),
                 "Signed catalog differs from apps.json")
         if args.build:
             pending = artifact.with_suffix(".tmp")

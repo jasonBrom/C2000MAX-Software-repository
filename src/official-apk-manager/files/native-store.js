@@ -24,7 +24,7 @@
           li.append(a);menu.append(li);
           return a;
         }
-        const manage=api+'?scope=installed&q='+encodeURIComponent(app.name);
+        const manage=api+'?scope='+(app.inStore?'store':'installed')+'&q='+encodeURIComponent(app.name);
         link('管理',manage);
         if(app.route){
           link('打开',root+'/'+app.route).target='_top';

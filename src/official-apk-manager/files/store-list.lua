@@ -1,6 +1,7 @@
 local fs = require "nixio.fs"
 local json = require "luci.jsonc"
 local M = {
+    manager = "luci-app-nradio-apk-manager",
     builtin = "/usr/share/nradio-apk/store",
     cache = "/etc/nradio-apk-manager/store-v1"
 }
@@ -15,10 +16,15 @@ function M.valid(data)
         data.architecture ~= "aarch64_cortex-a53" or type(data.revision) ~= "number" or
         data.revision < 1 or data.revision >= 1e9 or data.revision ~= math.floor(data.revision) or
         type(data.apps) ~= "table" or #data.apps > 256 then return false end
-    local seen = {}
-    for _,a in ipairs(data.apps) do
+    local seen, entries = {}, {}
+    if data.manager~=nil then
+        if type(data.manager)~="table" or data.manager.pkg~=M.manager then return false end
+        entries[1]=data.manager
+    end
+    for _,app in ipairs(data.apps) do entries[#entries+1]=app end
+    for _,a in ipairs(entries) do
         if type(a) ~= "table" or type(a.pkg) ~= "string" or not a.pkg:match("^luci%-app%-[a-z0-9][a-z0-9+%.%-]*$") or
-            seen[a.pkg] or a.pkg == "luci-app-nradio-apk-manager" or type(a.version) ~= "string" or
+            seen[a.pkg] or (a.pkg==M.manager and a~=data.manager) or type(a.version) ~= "string" or
             type(a.title) ~= "string" or type(a.publisher) ~= "string" or type(a.description) ~= "string" or
             (a.author ~= nil and (type(a.author) ~= "string" or a.author == "")) or
             (a.homepage ~= nil and (type(a.homepage) ~= "string" or not a.homepage:match("^https://[^%c%s]+$"))) or
@@ -54,6 +60,7 @@ function M.load()
                     a.homepage = a.homepage or original.homepage
                 end
             end
+            if data.manager then data.apps[#data.apps+1]=data.manager end
             return data.apps, dir, data.revision
         end
     end

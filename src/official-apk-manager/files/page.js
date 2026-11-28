@@ -6,7 +6,7 @@
   const rgb = getComputedStyle(surface).backgroundColor.match(/[\d.]+/g);
   if (rgb && rgb[3] !== '0' && .21*rgb[0]+.72*rgb[1]+.07*rgb[2] < 120) root.dataset.theme='dark';
   const el = id => document.getElementById('pk-' + id);
-  const labels = {add: '安装', del: '卸载', upgrade: '更新', 'store-add':'安装', 'store-del':'卸载', 'store-sync':'同步应用列表', 'core-update':'OpenClash 内核更新'};
+  const labels = {add: '安装', del: '卸载', upgrade: '更新', 'store-add':'安装', 'store-upgrade':'更新', 'store-del':'卸载', 'store-sync':'检查更新', 'core-update':'OpenClash 内核更新'};
   const profiles = {official:'原厂软件源', '39':'imm软件源', custom:'自定义软件源'};
   let page = 1, pages = 1, serial = 0, preview = null, pending = false, active = false, lastJob = '', timer;
   let settings, scope = 'repositories', ticket, riskTimer, readUntil;
@@ -17,7 +17,7 @@
     if (cls) n.className = cls;
     return n;
   };
-  const size = bytes => bytes >= 1048576 ? (bytes / 1048576).toFixed(1) + ' MiB' : Math.ceil(bytes / 1024) + ' KiB';
+  const size = bytes => bytes >= 1073741824 ? (bytes / 1073741824).toFixed(1)+' GiB' : bytes >= 1048576 ? (bytes / 1048576).toFixed(1)+' MiB' : Math.ceil(bytes / 1024)+' KiB';
   const downloads=window.NrDownloads(root), api=downloads.request;
   function buttons() {
     downloads.busy(pending || active);
@@ -86,22 +86,36 @@
     }
     if(line.textContent) parent.append(line);
   }
-  function renderStore(apps, revision) {
+  function renderStore(apps, revision, manager) {
     const frag=document.createDocumentFragment();
+    const status=el('store-status');
+    const updates=apps.filter(a=>a.upgradable && a.status!=='maintenance').length;
+    const selfUpdate=manager?.upgradable && manager.status==='active';
+    const summary=['管理器 '+(manager?.current || '版本未知')];
+    if(!revision || !manager?.version) summary.push('请检查更新');
+    else {
+      if(manager.current===manager.version) summary.push('已是最新');
+      else if(selfUpdate) summary.push('可更新至 '+manager.version);
+      else if(manager.current) summary.push('仓库版本 '+manager.version);
+      if(updates) summary.push(updates+' 个插件可更新');
+    }
+    status.replaceChildren(node('span',summary.join(' · ')));
+    if(selfUpdate) action(status,'store-upgrade',manager.pkg,'更新管理器');
     const query=el('query').value.trim().toLowerCase();
     const matches=apps.filter(a=>[a.title,a.pkg,a.author,a.publisher].some(value=>value && value.toLowerCase().includes(query)));
     for(const app of matches) {
       const card=node('article',null,'pk-row pk-app'), main=node('div',null,'pk-main');
       const icon=node('img');icon.src=app.logo || '/luci-static/nradio/images/icon/nrpackages.png';icon.alt='';icon.width=48;icon.height=48;card.append(icon);
-      main.append(node('h2',app.title),node('p',app.description,'pk-desc'),
-        node('div','版本 '+app.version+(app.bundled?' · 可离线安装':'')+(app.current?' · 已安装 '+app.current:''),'pk-meta'));
+      const version=!app.current?'版本 '+app.version:app.current===app.version?'已安装 '+app.current+(revision?' · 已是最新':''):
+        '已安装 '+app.current+(app.upgradable?' → '+app.version:' · 仓库 '+app.version);
+      main.append(node('h2',app.title),node('p',app.description,'pk-desc'),node('div',version+(app.bundled && !app.current?' · 可离线安装':''),'pk-meta'));
       appendCredits(main,app);
       const available=app.status!=='maintenance';
       if(!available) main.append(node('p','维护中 · '+app.maintenanceReason,'pk-meta'));
       const controls=node('div',null,'pk-buttons');
       if(app.current){
         const open=node('a','打开','pk-open');open.href=root.dataset.root.replace(/\/$/,'')+'/'+app.route;open.target='_top';controls.append(open);
-        if(available && app.upgradable && (!app.managed || app.pkg==='luci-app-nradio-dual-pdu'))action(controls,'store-add',app.pkg,'更新');
+        if(available && app.upgradable) action(controls,'store-upgrade',app.pkg,'更新至 '+app.version);
         if(app.managed){
           const manage=node('a','前往原厂应用中心卸载','pk-open');manage.href=root.dataset.root.replace(/\/$/,'')+'/nradioadv/system/appcenter';manage.target='_top';controls.append(manage);
         } else action(controls,'store-del',app.pkg);
@@ -122,13 +136,14 @@
     const seq = ++serial;
     try {
       downloads.store(scope==='store');
-      el('update').textContent=scope==='store'?'刷新应用列表':'刷新索引';
+      el('store-status').hidden=scope!=='store';
+      el('update').textContent=scope==='store'?'检查更新':'刷新索引';
       el('query').placeholder=scope==='store'?'搜索名称、包名或作者':'输入软件包名称';
       el('query').setAttribute('aria-label',el('query').placeholder);
       el('prev').parentElement.hidden=scope==='store';
       if(scope==='store'){
         const [data]=await Promise.all([api('apps'),downloads.refresh()]);
-        if(seq===serial)renderStore(Array.isArray(data.catalog)?data.catalog:[],data.revision);
+        if(seq===serial)renderStore(Array.isArray(data.catalog)?data.catalog:[],data.revision,data.manager);
         return;
       }
       if (!settings?.mode) {
@@ -214,10 +229,13 @@
       active=!!d.active;
       if (d.id) {
         const title=labels[d.op] || {configure:'软件源切换',update:'索引刷新'}[d.op] || '任务';
-        downloads.progress(el('progress'),d);
+        downloads.progress(el('progress'),active?d:null);
         el('task').hidden=!settings?.mode && !active && !was && d.op!=='core-update'; el('log').textContent=d.log || '暂无输出';
         el('task').dataset.state=active?'active':d.code===0?'done':'error';
         el('task-title').textContent=!active&&d.code===0&&d.indexPending?'软件源已保存，在线索引待刷新':title+(active?'中…':d.code===0?'完成':'失败');
+        if (!active && was && d.code===0 && d.op==='store-upgrade' && d.pkg==='luci-app-nradio-apk-manager') {
+          location.reload();return;
+        }
         if (!active && submitted?.id === d.id) {
           if (d.code !== 0) showPackageFailure(title+'失败',submitted.pkg,d.log);
           submitted=null;

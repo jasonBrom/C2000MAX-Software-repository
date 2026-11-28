@@ -3,7 +3,14 @@ local fs = require "nixio.fs"
 local json = require "luci.jsonc"
 local list = require "luci.model.nradio_store_list"
 local cdn = require "luci.model.nradio_store_cdn"
-if arg[1]=="channel" then print(assert(cdn.url(cdn.selected(),cdn.catalog)));os.exit(0) end
+if arg[1]=="channel" then
+    local path=cdn.catalog
+    if arg[2] then
+        if #arg[2]~=40 or not arg[2]:match("^[a-f0-9]+$") then os.exit(2) end
+        path=path:gsub("/main/","/"..arg[2].."/",1)
+    end
+    print(assert(cdn.url(cdn.selected(),path)));os.exit(0)
+end
 if arg[1]=="clash-prefix" then print(cdn.clash_prefix);os.exit(0) end
 if arg[1]=="clash-host" then print(cdn.providers[1].domain);os.exit(0) end
 if arg[1] == "validate" then
@@ -13,6 +20,31 @@ if arg[1] == "validate" then
     os.exit(0)
 end
 local apps, directory = list.load()
+if arg[1]=="registration" then
+    local name=arg[2]
+    local app=list.by_package(apps)[name]
+    if not app then os.exit(1) end
+    local installed=require("luci.model.nradio_apk_index").read()
+    local actual
+    for _,p in ipairs(installed) do if p.name==name then actual=p.version end end
+    if actual~=app.version then os.exit(1) end
+    local uci=require("luci.model.uci").cursor("/etc/config",arg[3])
+    local changed,groups,children=false,{},{}
+    uci:foreach("appcenter","package_list",function(s)
+        if (s.pkg_name or s.name)==name then
+            children[#children+1]=s
+            if s.parent==name then groups[s.parent]=true end
+        end
+    end)
+    uci:foreach("appcenter","package",function(s)
+        if s.status=="1" and groups[s.name] then children[#children+1]=s end
+    end)
+    for _,s in ipairs(children) do
+        if s.version~=actual then assert(uci:set("appcenter",s[".name"],"version",actual));changed=true end
+    end
+    if changed then assert(uci:commit("appcenter")) end
+    os.exit(0)
+end
 if arg[1] == "directory" then print(directory); os.exit(0) end
 if arg[1] == "planned" then
     local selected = {}
@@ -36,6 +68,7 @@ end
 for _,app in ipairs(apps) do
     if app.pkg == arg[1] then
         if arg[2] == "pin" then print(app.pkg .. "><" .. app.identity)
+        elseif arg[2] == "version" then print(app.version)
         elseif arg[2] == "available" then
             if app.status == "maintenance" then print(app.maintenanceReason); os.exit(1) end
         elseif arg[2] == "bundled" then os.exit(app.bundled and 0 or 1)

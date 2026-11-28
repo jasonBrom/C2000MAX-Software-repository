@@ -10,7 +10,7 @@ import subprocess
 import tempfile
 
 NAME = "luci-app-nradio-apk-manager"
-VERSION = "1.6.0-r1"
+VERSION = "1.7.0-r1"
 FILES = Path(__file__).resolve().parent / "files"
 
 
@@ -69,6 +69,8 @@ def build(sdk, output, key, adblock=False, kernel_feed=None, luci_feed=None, rel
             dest = stage / target
             dest.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(FILES / source, dest)
+            if source in {"view.htm", "clash-nav.htm", "native-store.htm"}:
+                dest.write_text(dest.read_text().replace("@APK_VERSION@", version))
             if source == "catalog":
                 data = dest.read_text()
                 for tag, value in {"APK_VERSION": version, "PACKAGE": name, "STATE": state, "LIBDIR": libdir,

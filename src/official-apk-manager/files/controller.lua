@@ -220,10 +220,10 @@ end
 local function operation(action)
     local op, pkg = http.formvalue("op"), http.formvalue("pkg") or ""
     if (op == "update" or op == "store-sync" or op=="core-update") and action == "start" then pkg=""
-    elseif not (op=="add" or op=="del" or op=="upgrade" or op=="store-add" or op=="store-del") or not pkgname(pkg) then
+    elseif not (op=="add" or op=="del" or op=="upgrade" or op=="store-add" or op=="store-upgrade" or op=="store-del") or not pkgname(pkg) then
         return reply({error="无效的软件包操作"})
-    elseif pkg=="luci-app-nradio-apk-manager" or
-        (appcenter_packages()[pkg] and not (op=="store-add" and pkg=="luci-app-nradio-dual-pdu")) then
+    elseif (pkg=="luci-app-nradio-apk-manager" and op~="store-upgrade") or
+        (appcenter_packages()[pkg] and op~="store-upgrade" and not (op=="store-add" and pkg=="luci-app-nradio-dual-pdu")) then
         return reply({error="该插件在原厂应用中心登记，请通过应用中心管理。"})
     end
     local out, err = command({worker, action, op, pkg, http.formvalue("digest") or ""})
@@ -272,5 +272,5 @@ function job()
         end
     end
     reply({id=id, active=code==nil, code=code, log=log, progress=progress, indexPending=fs.access(state.."index-pending") or false,
-        op=(fs.readfile(state.."operation") or ""):match("%S+")})
+        op=(fs.readfile(state.."operation") or ""):match("%S+"), pkg=(fs.readfile(state.."package") or ""):match("%S+")})
 end

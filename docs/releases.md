@@ -31,4 +31,5 @@ python3 tools/catalog.py --write
 python3 tools/catalog.py --apk "$SDK/staging_dir/host/bin/apk"
 ```
 
-5. 为每个新版本创建同名 Git 标签和 GitHub Release。上传版本目录内的同一个 APK、对应公钥及该版 SHA256SUMS。发布后核对下载文件的 SHA-256。需要回滚时从历史 Release 取包，并先核对该版本的依赖和配置兼容性。[全部发布](https://github.com/jasonBrom/C2000MAX-Software-repository/releases)。
+5. 管理器和商店插件还需按照[商店上架流程](store.md)更新版本、递增清单修订并签署清单，设备才能检测到新版。
+6. 为每个新版本创建同名 Git 标签和 GitHub Release。上传版本目录内的同一个 APK、对应公钥及该版 SHA256SUMS。发布后核对下载文件的 SHA-256。需要回滚时从历史 Release 取包，并先核对该版本的依赖和配置兼容性。[全部发布](https://github.com/jasonBrom/C2000MAX-Software-repository/releases)。

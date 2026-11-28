@@ -1,0 +1,11 @@
+{
+  "package": "luci-app-nradio-apk-manager",
+  "title": "软件包管理",
+  "signingKey": "inst-apk-manager-public.pem",
+  "sha256": "ecbb62e06bfa61a60ae0729cb89524f2cc487872b168c9799a66fc6cf6b66bc5",
+  "changes": [
+    "软件商店可检查并更新管理器自身及已上架插件，展示本机版本和可更新版本。",
+    "更新使用仓库签名清单，支持安装预览、进度和保留原厂应用登记。检查时优先按仓库提交号读取清单。",
+    "修复原厂主题下 EdgeOne 开关只显示细线的问题，合并完成提示和重复版本，改善暗色文字与容量显示。"
+  ]
+}

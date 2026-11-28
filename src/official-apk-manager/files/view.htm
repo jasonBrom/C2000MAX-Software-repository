@@ -1,6 +1,6 @@
 <%+header%>
-<link rel="stylesheet" href="/luci-static/nrpackages/style.css?v=160">
-<link rel="stylesheet" href="/luci-static/nrpackages/downloads.css?v=160">
+<link rel="stylesheet" href="/luci-static/nrpackages/style.css?v=@APK_VERSION@">
+<link rel="stylesheet" href="/luci-static/nrpackages/downloads.css?v=@APK_VERSION@">
 <section id="nrpackages" data-url="<%=url('nradioadv','system','nrpackages')%>" data-root="<%=url()%>" data-token="<%=token%>">
   <div class="pk-head">
     <img src="/luci-static/nradio/images/icon/nrpackages.png" width="56" height="56" alt="">
@@ -16,6 +16,7 @@
       <button type="button" id="pk-cdn" class="nr-provider" aria-label="选择下载提供商" aria-haspopup="dialog" hidden>选择下载提供商</button>
       <form id="pk-search"><input id="pk-query" type="search" maxlength="128" aria-label="搜索包名" placeholder="输入软件包名称"><button type="submit">搜索</button></form>
     </div>
+    <div id="pk-store-status" class="pk-buttons" role="status" hidden></div>
     <div id="pk-result" aria-live="polite"></div>
     <div class="pk-pager"><span id="pk-count"></span><div><button id="pk-prev" type="button" disabled>上一页</button><button id="pk-next" type="button" disabled>下一页</button></div></div>
   </section>
@@ -50,6 +51,6 @@
     <div class="pk-foot"><button id="pk-failure-close" type="button" class="pk-primary" autofocus>关闭</button></div>
   </dialog>
 </section>
-<script src="/luci-static/nrpackages/downloads.js?v=160"></script>
-<script src="/luci-static/nrpackages/page.js?v=160"></script>
+<script src="/luci-static/nrpackages/downloads.js?v=@APK_VERSION@"></script>
+<script src="/luci-static/nrpackages/page.js?v=@APK_VERSION@"></script>
 <%+footer%>

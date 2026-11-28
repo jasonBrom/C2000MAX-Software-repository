@@ -29,9 +29,9 @@ function M.apps()
     local entries = store.by_package(catalog)
     for _,pkg in ipairs(require("luci.model.nradio_apk_index").read()) do
         installed[pkg.name]=pkg.version
-        if not native[pkg.name] then
+        if not native[pkg.name] and not pkg.stock then
             local entry = entries[pkg.name]
-            if entry then pkg.author, pkg.publisher = entry.author, entry.publisher end
+            if entry then pkg.author, pkg.publisher, pkg.inStore = entry.author, entry.publisher, true end
             for _,file in ipairs(pkg.files) do
                 local entry=routes[file]
                 if type(entry)=="table" and type(entry[1])=="string" and entry[1]:match("^[%w_+./-]+$") then
@@ -62,6 +62,8 @@ function M.apps()
             items[#items+1]=pkg
         end
     end
+    local manager={pkg=store.manager,current=installed[store.manager]}
+    local plugins={}
     for _,app in ipairs(catalog) do
         app.current=installed[app.pkg]
         app.managed=native[app.pkg] or false
@@ -69,8 +71,9 @@ function M.apps()
             local util=require "luci.util"
             app.upgradable=util.exec("/usr/bin/apk version -t '"..app.current.."' '"..app.version.."'"):match("^<")~=nil
         end
+        if app.pkg==store.manager then manager=app else plugins[#plugins+1]=app end
     end
-    return {installed=items, catalog=catalog, revision=revision}
+    return {installed=items, catalog=plugins, manager=manager, revision=revision}
 end
 
 -- Stock LuCI starts a fresh Lua CGI for each request. Extend only the two page

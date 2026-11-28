@@ -53,7 +53,7 @@
     }
     function sync() {
       root.querySelectorAll('.nr-core-toggle').forEach(n=>{
-        n.checked=pendingCore ?? !!data?.coreEnabled;
+        n.setAttribute('aria-checked',String(pendingCore ?? !!data?.coreEnabled));
         n.disabled=locked || saving || !data?.coreInstalled;
       });
       root.querySelectorAll('.nr-core-update').forEach(n=>{n.disabled=locked || saving || !data?.coreInstalled || !data.coreEnabled;});
@@ -115,13 +115,13 @@
     function core(host,start) {
       const group=element('div',null,'nr-core-actions');
       const run=element('button','一键下载 / 更新内核','nr-core-update');run.type='button';
-      const label=element('label',null,'nr-core-label');
-      const toggle=element('input',null,'nr-core-toggle');toggle.type='checkbox';toggle.setAttribute('role','switch');
-      label.append(...logo({logo:'edgeone.png'}),'EdgeOne 内核加速',toggle);
+      const toggle=element('button',null,'nr-core-toggle');toggle.type='button';toggle.setAttribute('role','switch');
+      const track=element('span',null,'nr-switch-track');track.setAttribute('aria-hidden','true');
+      toggle.append(...logo({logo:'edgeone.png'}),'EdgeOne 内核加速',track);
       const error=element('span',null,'nr-core-error');error.setAttribute('role','alert');
-      toggle.onchange=async()=>{const on=toggle.checked;error.textContent='';try {await save('clash',on?'on':'off');}catch(e){error.textContent=e.message;}};
+      toggle.onclick=async()=>{const on=toggle.getAttribute('aria-checked')!=='true';error.textContent='';try {await save('clash',on?'on':'off');}catch(e){error.textContent=e.message;}};
       run.onclick=()=>{if(!run.disabled) start();};
-      group.append(run,label);host.append(group,error);sync();
+      group.append(run,toggle);host.append(group,error);sync();
     }
     return {request,refresh,store,core,progress,busy(value){locked=value;sync();}};
   }

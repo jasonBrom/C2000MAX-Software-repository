@@ -2,7 +2,13 @@
 set -eu
 umask 077
 . /usr/libexec/nradio-apk/progress.sh
-channel=$(/usr/libexec/nradio-apk/store-package channel)
+meta=/usr/libexec/nradio-apk/store-package
+progress '检查仓库版本'
+head=$(curl -fsS --proto '=https' --connect-timeout 3 --max-time 6 --max-filesize 128 \
+    -H 'Accept: application/vnd.github.sha' 'https://api.github.com/repos/jasonBrom/C2000MAX-Software-repository/commits/main') || head=''
+if ! channel=$("$meta" channel "$head"); then
+    channel=$("$meta" channel); echo '仓库提交号暂不可用，按所选线路的签名清单检查。'
+fi
 cache=/etc/nradio-apk-manager/store-v1
 trust=/usr/share/nradio-apk/modules
 mkdir -p "$cache"

@@ -8,7 +8,7 @@ local index = state.."/installed-apps.json"
 
 local function stamp()
     local s = assert(fs.stat(db))
-    return table.concat({"2", s.ino, s.size, s.mtime, s.ctime}, "/")
+    return table.concat({"3", s.ino, s.size, s.mtime, s.ctime}, "/")
 end
 
 local function scan()
@@ -28,7 +28,7 @@ local function scan()
         if tag == "P:" then
             finish()
             local name = line:sub(3)
-            pkg = not rom[name] and name:match("^[%w][%w+._-]*$") and {name=name,files={}} or nil
+            pkg = (not rom[name] or name:match("^luci%-app%-")) and name:match("^[%w][%w+._-]*$") and {name=name,stock=rom[name],files={}} or nil
             dir = ""
         elseif pkg then
             if tag == "V:" then pkg.version = line:sub(3)
